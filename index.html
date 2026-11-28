@@ -199,6 +199,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="firebase-config.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2D1B5E">
 </head>
 <body>
 
@@ -271,7 +274,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
     <div><h4>Explore</h4><div id="fcats"></div></div>
     <div><h4>Atendimento</h4><a data-wa target="_blank" rel="noopener">WhatsApp</a><a href="tel:+5585999999999">(85) 99999-9999</a><a href="https://instagram.com/cheirodeluxo" target="_blank" rel="noopener">@cheirodeluxo</a></div>
   </div>
-  <div class="cp"><span>© 2026 Cheiro de Luxo. Todos os direitos reservados</span><span>Desenvolvido por <a href="#" style="display:inline">Two Designer / Grupo Mega</a></span></div>
+  <div class="cp"><span>© 2026 Cheiro de Luxo. Todos os direitos reservados · <a href="privacidade.html">Política de Privacidade</a></span><span>Desenvolvido por <a href="#" style="display:inline">Two Designer / Grupo Mega</a></span></div>
 </footer>
 
 <a class="whatsapp" data-wa target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
@@ -315,6 +318,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
       <p id="totalCarrinho"></p>
       <input id="nomeCart" placeholder="👤 Seu nome"><input id="cidadeCart" placeholder="📍 Cidade"><input id="enderecoCart" placeholder="🏠 Endereço">
       <p id="contadorEnvio"></p>
+      <p style="font-size:.72rem;color:var(--g);margin:0 0 6px;text-align:center">Ao finalizar, você concorda com a <a href="privacidade.html" target="_blank" rel="noopener" style="text-decoration:underline">Política de Privacidade</a>.</p>
       <button class="bw" onclick="finalizarCarrinho()"><i class="fab fa-whatsapp"></i> Finalizar no WhatsApp</button>
       <button class="bw" id="btnPix" style="display:none;margin-top:8px;background:var(--grad)" onclick="gerarPix()"><i class="fas fa-qrcode"></i> Pagar com Pix (QR Code)</button>
       <div id="pixBox"><div id="pixQr"></div><p id="pixVal" style="margin-top:8px"></p><textarea id="pixCod" rows="3" readonly aria-label="Código Pix copia e cola"></textarea>
@@ -538,8 +542,10 @@ function finalizarCarrinho(){
 
 /* ===== DEPOIMENTOS (depoimentos.json; fallback = os 4 originais) ===== */
 (async function(){
-  let d=[{texto:"A caneca ficou linda, com acabamento impecável.",autor:"Juliana M. · Fortaleza/CE"},{texto:"Entrega rápida e atendimento muito atencioso.",autor:"Carlos R. · Caucaia/CE"},{texto:"Comprei e superou todas as expectativas.",autor:"Renata S. · Maracanaú/CE"},{texto:"Qualidade acima do esperado. Voltarei a comprar.",autor:"Amanda L. · Eusébio/CE"}];
-  try{const r=await fetch("depoimentos.json");const j=await r.json();if(Array.isArray(j)&&j.length)d=j}catch(e){}
+  let d=[];
+  try{const sn=await db.collection("depoimentos").get();d=sn.docs.map(x=>x.data()).filter(x=>x.ativo!==false&&x.texto).sort((a,b)=>(a.ordem||0)-(b.ordem||0))}catch(e){}
+  if(!d.length){try{const r=await fetch("depoimentos.json");const j=await r.json();if(Array.isArray(j))d=j.filter(x=>x&&x.texto&&!/substitua/i.test(x.autor||""))}catch(e){}}
+  if(!d.length){$("depoimentos").style.display="none";return}
   const box=$("depoimentoBox");let i=0,iv;
   function trocar(){box.classList.remove("ativo");setTimeout(()=>{$("depoimentoTexto").textContent=`"${d[i].texto}"`;$("depoimentoAutor").textContent=`— ${d[i].autor}`;box.classList.add("ativo");i=(i+1)%d.length},350)}
   const ini=()=>{trocar();iv=setInterval(trocar,5200)};
