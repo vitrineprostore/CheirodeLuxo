@@ -165,6 +165,9 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
       </section>
 
       <section id="v_depoimentos" hidden>
+        <div class="card" style="margin-bottom:14px"><h3>Selo de avaliação (opcional)</h3><div class="hint" style="margin-bottom:10px">Aparece abaixo do título da seção, assim: ⭐⭐⭐⭐⭐ 4,9 de 5 • +300 pedidos entregues. Use só números reais da sua loja. Campo vazio = não mostra.</div>
+          <div class="g2"><div class="f"><label for="dNota">Nota média (1 a 5)</label><input id="dNota" inputmode="decimal" placeholder="4,9"></div><div class="f"><label for="dPed">Pedidos entregues</label><input id="dPed" inputmode="numeric" placeholder="300"></div></div>
+          <div class="row" style="margin:0"><span class="hint" id="dPrev"></span><button class="btn" id="dSb" onclick="salvarSelo()">Salvar selo</button></div></div>
         <div class="row"><span class="hint">Aparecem na loja em rotação. Sem depoimentos ativos, a seção some do site.</span><button class="btn" onclick="editDepo(-1)">Novo depoimento</button></div>
         <div class="lp" id="ld"></div>
       </section>
@@ -599,13 +602,19 @@ function iniciarAvisos(){if(unsubPed||pedErro)return;
     badge();const f={dash:rDash,vendas:rVendas,relatorios:rRel}[view];if(f)f()},()=>{})}
 
 /* ===== DEPOIMENTOS ===== */
-function rDepo(){$("ld").innerHTML=depoErr?'<div class="card hint">Publique as regras atualizadas do Firestore para usar depoimentos.</div>':depos.length?depos.map((x,i)=>`<div class="pr"><div class="i2"><b style="white-space:normal">“${esc(x.texto)}”</b><small>— ${esc(x.autor||"")}</small></div><label class="sw" title="Visível na loja"><input type="checkbox" ${x.ativo!==false?"checked":""} onchange="toggleDepo(${i},this)" aria-label="Ativar depoimento"><span></span></label><button class="btn o s" onclick="editDepo(${i})">Editar</button></div>`).join(""):'<div class="card" style="text-align:center;color:var(--g)">Nenhum depoimento ainda. Sem depoimentos ativos, a seção some da loja.</div>'}
+function rDepo(){rSelo();$("ld").innerHTML=depoErr?'<div class="card hint">Publique as regras atualizadas do Firestore para usar depoimentos.</div>':depos.length?depos.map((x,i)=>`<div class="pr"><div class="i2"><b style="white-space:normal">“${esc(x.texto)}”</b><small>— ${esc(x.autor||"")}</small></div><label class="sw" title="Visível na loja"><input type="checkbox" ${x.ativo!==false?"checked":""} onchange="toggleDepo(${i},this)" aria-label="Ativar depoimento"><span></span></label><button class="btn o s" onclick="editDepo(${i})">Editar</button></div>`).join(""):'<div class="card" style="text-align:center;color:var(--g)">Nenhum depoimento ainda. Sem depoimentos ativos, a seção some da loja.</div>'}
 function editDepo(i){edDep=i;const x=i>=0?depos[i]:{};$("dpT").textContent=i>=0?"Editar depoimento":"Novo depoimento";$("dtx").value=x.texto||"";$("dau").value=x.autor||"";$("dbx").style.display=i>=0?"":"none";$("mDepo").style.display="flex"}
 async function salvarDepo(){const t=$("dtx").value.trim(),au=$("dau").value.trim();if(t.length<5)return toast("Escreva o depoimento",1);if(!au)return toast("Informe o nome (e a cidade)",1);
   const x=edDep>=0?depos[edDep]:null,id=x?x.id:db.collection("depoimentos").doc().id,d={texto:t.slice(0,280),autor:au.slice(0,60),ativo:x?x.ativo!==false:true,ordem:x?x.ordem||0:Date.now()};
   $("dbs").disabled=true;try{await db.collection("depoimentos").doc(id).set(d,{merge:true});if(x)Object.assign(x,d);else depos.push({id,...d});depos.sort(ord);fecharM("mDepo");rDepo();toast("Depoimento salvo. Já está na loja.")}catch(e){toast(msg(e),1)}$("dbs").disabled=false}
 async function toggleDepo(i,el){const x=depos[i];try{await db.collection("depoimentos").doc(x.id).update({ativo:el.checked});x.ativo=el.checked;toast(el.checked?"Depoimento visível":"Depoimento oculto")}catch(e){el.checked=!el.checked;toast(msg(e),1)}}
 async function excluirDepo(){if(edDep<0||!confirm("Excluir este depoimento?"))return;try{await db.collection("depoimentos").doc(depos[edDep].id).delete();depos.splice(edDep,1);fecharM("mDepo");rDepo();toast("Depoimento excluído")}catch(e){toast(msg(e),1)}}
+
+function rSelo(){$("dNota").value=cfg.depoNota?String(cfg.depoNota).replace(".",","):"";$("dPed").value=cfg.depoPedidos||"";$("dPrev").textContent=cfg.depoNota||cfg.depoPedidos?"Mostrando na loja.":"Selo desligado."}
+async function salvarSelo(){const nt=$("dNota").value.trim(),pd=$("dPed").value.trim(),n=nt===""?null:num(nt);
+  if(n!==null&&!(n>=1&&n<=5))return toast("Nota: informe um valor de 1 a 5",1);if(pd!==""&&!/^\d+$/.test(pd))return toast("Pedidos: informe só números inteiros",1);
+  const d={depoNota:n,depoPedidos:pd===""?null:parseInt(pd,10)};$("dSb").disabled=true;
+  try{await db.collection("config").doc("loja").set(d,{merge:true});cfg={...cfg,...d};rSelo();toast("Selo salvo. Já está na loja.")}catch(e){toast(msg(e),1)}$("dSb").disabled=false}
 
 /* ===== BACKUP E RESTAURAÇÃO (nunca apaga: só adiciona e atualiza) ===== */
 const limpa=o=>Object.fromEntries(Object.entries(o).filter(([k])=>k[0]!=="_"));

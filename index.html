@@ -256,8 +256,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
   </section>
 
   <section class="dep" id="depoimentos">
-    <h2>Clientes satisfeitos</h2>
-    <div class="av">Avaliações de quem já comprou</div>
+    <h2>Clientes satisfeitos 💜</h2>
+    <div class="av" id="depoAv" style="display:none"></div>
     <div id="depoimentoBox"><p id="depoimentoTexto"></p><span id="depoimentoAutor"></span></div>
   </section>
 
@@ -587,12 +587,16 @@ const COD_AL="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function novoCodigo(){const a=new Uint8Array(6);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else a.forEach((_,i)=>a[i]=Math.random()*256);return"CL-"+[...a].map(n=>COD_AL[n%COD_AL.length]).join("")}
 function registrarPedido(itens,total,cidade,codigo,extra){
   return new Promise(ok=>{try{db.collection("pedidos").doc(codigo).set({data:Date.now(),total:Math.round(total*100)/100,cidade:String(cidade||"").slice(0,40),itens:itens.slice(0,50).map(i=>({nome:String(i.nome).slice(0,80),qtd:+i.qtd||1,preco:+i.preco||0,id:String(i.pid||"").slice(0,80)})),codigo,status:"pendente",...(extra||{})}).then(ok,ok)}catch(e){ok()}})}
+function depoAvaliacao(){const el=$("depoAv"),n=Number(String(LOJA.depoNota||"").replace(",",".")),p=Math.floor(Number(LOJA.depoPedidos)||0),t=[];
+  if(n>=1&&n<=5)t.push("⭐".repeat(Math.round(n))+" &nbsp;<strong>"+String(n).replace(".",",")+"</strong> de 5");
+  if(p>0)t.push("<strong>+"+p.toLocaleString("pt-BR")+" pedidos entregues</strong>");
+  el.innerHTML=t.join(" &nbsp;•&nbsp; ");el.style.display=t.length?"":"none"}
 async function carregarConfig(){
   try{const d=await db.collection("config").doc("loja").get();if(!d.exists)return;LOJA=d.data()||{};
     if(LOJA.logo){const a=document.querySelector("a.logo");a.innerHTML=`<img src="${LOJA.logo}" alt="${esc(CONFIG.nomeLoja)}" style="height:48px;width:auto;display:block">`;a.style.cssText="display:flex;align-items:center"}
     if(LOJA.whatsapp){const d=String(LOJA.whatsapp);TELEFONE=d;document.querySelectorAll("[data-wa]").forEach(a=>a.href=`https://wa.me/${d}`);document.querySelectorAll('a[href^="tel:"]').forEach(a=>{a.href="tel:+"+d;if(!a.querySelector("i")&&d.length>=12)a.textContent=`(${d.slice(2,4)}) ${d.slice(4,-4)}-${d.slice(-4)}`})}
     if(LOJA.instagram)document.querySelectorAll('a[href*="instagram.com"]').forEach(a=>{a.href="https://instagram.com/"+LOJA.instagram;if(!a.querySelector("i"))a.textContent="@"+LOJA.instagram});
-    ajustaPad();
+    ajustaPad();depoAvaliacao();
     if(typeof renderCarrinho==="function")renderCarrinho();
   }catch(e){}
 }
