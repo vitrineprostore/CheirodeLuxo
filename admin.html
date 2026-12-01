@@ -161,7 +161,7 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
       <section id="v_imagens" hidden>
         <div class="row"><b>Banco de imagens</b><span class="hint" id="bc"></span></div>
         <label class="drop" for="up">Toque para enviar fotos (JPG, PNG ou WebP). Elas são comprimidas automaticamente.</label>
-        <input id="up" type="file" accept="image/*" multiple hidden><div class="tools" id="imF" style="margin-top:14px"></div><div class="ig" id="ig" style="margin-top:14px"></div>
+        <input id="up" type="file" accept="image/*" multiple hidden><div class="row" style="margin:14px 0 0"><input id="imQ" placeholder="Buscar imagem pelo nome ou pelo produto…" style="max-width:340px" aria-label="Buscar imagem"><button class="btn o s" onclick="renomearEmLote()">Usar nome dos produtos</button></div><div class="tools" id="imF" style="margin-top:10px"></div><div class="ig" id="ig" style="margin-top:14px"></div>
       </section>
 
       <section id="v_depoimentos" hidden>
@@ -244,7 +244,10 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
   <div class="f"><label for="dau">Nome e cidade</label><input id="dau" maxlength="60" placeholder="Maria S. · Fortaleza/CE"></div>
   <div class="row" style="margin:8px 0 0"><button class="btn r s" id="dbx" onclick="excluirDepo()">Excluir</button><span class="tools"><button class="btn o" onclick="fecharM('mDepo')">Cancelar</button><button class="btn" id="dbs" onclick="salvarDepo()">Salvar</button></span></div></div></div>
 <div id="mDup" class="ov"><div class="mb"><h3>Possíveis produtos duplicados</h3><div class="hint" id="dpS" style="margin-bottom:10px"></div><div id="dpL"></div><div class="row" style="margin:14px 0 0"><span></span><button class="btn o" onclick="fecharM('mDup')">Fechar</button></div></div></div>
-<div id="mI" class="ov"><div class="mb"><h3>Escolher imagem</h3><div class="tools" id="pkTabs" style="margin-bottom:12px"><button class="btn s" id="pkB" onclick="pickTab('b')">Banco de imagens</button><button class="btn o s" id="pkC" onclick="pickTab('c')">Já usadas no catálogo</button></div><div class="tools" id="pkF" style="margin-bottom:12px"></div><div class="ig pick" id="pk"></div>
+<div id="mRen" class="ov"><div class="mb" style="max-width:480px"><h3>Renomear imagem</h3><img id="rnI" alt="" style="width:100%;max-height:220px;object-fit:contain;background:var(--l);border-radius:16px;margin-bottom:10px">
+  <div class="f"><label for="rnN">Nome da imagem</label><input id="rnN" maxlength="80"></div><div class="hint" id="rnS" style="margin-bottom:8px"></div><div class="tools" id="rnC" style="margin-bottom:10px"></div>
+  <div class="row" style="margin:0"><span></span><span class="tools"><button class="btn o" onclick="fecharM('mRen')">Cancelar</button><button class="btn" id="rnB" onclick="salvarRen()">Salvar nome</button></span></div></div></div>
+<div id="mI" class="ov"><div class="mb"><h3>Escolher imagem</h3><div class="tools" id="pkTabs" style="margin-bottom:12px"><button class="btn s" id="pkB" onclick="pickTab('b')">Banco de imagens</button><button class="btn o s" id="pkC" onclick="pickTab('c')">Já usadas no catálogo</button></div><input id="pkQ" placeholder="Buscar pelo nome da imagem ou do produto…" style="margin-bottom:10px" aria-label="Buscar imagem"><div class="tools" id="pkF" style="margin-bottom:12px"></div><div class="ig pick" id="pk"></div>
   <div class="row" style="margin:14px 0 0"><span class="hint">Não achou? Envie na aba Imagens.</span><button class="btn o" onclick="fecharM('mI')">Fechar</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -445,6 +448,23 @@ async function desfazerPrecos(){
     lastPr.forEach(s=>{s.p.preco=s.preco;s.p.precoAntigo=s.antigo;s.p.variacoes=s.vs});lastPr=null;$("prU").hidden=true;rCats();toast("Preços restaurados")}catch(e){toast(msg(e),1)}
 }
 
+/* ===== RENOMEAR IMAGENS + BUSCA POR NOME ===== */
+let renI=-1;
+const achaImg=(x,q)=>!q||norm([x.nome,...usoDe(x).map(p=>p.nome)].join(" ")).includes(q);
+$("imQ").addEventListener("input",()=>pintarImgs());$("pkQ").addEventListener("input",()=>rPick());
+function renImg(i){renI=i;const x=imgs[i],u=usoDe(x);$("rnI").src=x.data;$("rnN").value=x.nome||"";
+  $("rnS").textContent=u.length?"Produto(s) que usam esta imagem. Toque para usar o nome:":"Esta imagem ainda não é usada em nenhum produto.";
+  $("rnC").innerHTML=u.slice(0,6).map(p=>`<button class="btn o s" data-n="${esc(p.nome)}" onclick="$('rnN').value=this.dataset.n">${esc(p.nome.length>34?p.nome.slice(0,34)+"…":p.nome)}</button>`).join("");
+  $("mRen").style.display="flex";setTimeout(()=>$("rnN").focus(),50)}
+async function salvarRen(){const x=imgs[renI],n=$("rnN").value.trim().slice(0,80);if(!n)return toast("Informe o nome da imagem",1);
+  $("rnB").disabled=true;try{await db.collection("imagens").doc(x.id).update({nome:n});x.nome=n;fecharM("mRen");pintarImgs();toast("Nome salvo no Firebase")}catch(e){toast(msg(e),1)}$("rnB").disabled=false}
+async function renomearEmLote(){
+  const L=imgs.map(x=>({x,u:usoDe(x)})).filter(o=>o.u.length&&o.u[0].nome.slice(0,80)!==o.x.nome);
+  if(!L.length)return toast("As imagens em uso já têm o nome do produto");
+  if(!confirm(`Renomear ${L.length} imagem(ns) com o nome do produto que a usa?\n\nExemplo: "${L[0].x.nome}" → "${L[0].u[0].nome.slice(0,80)}"\nImagens sem produto não mudam. Se vários produtos usam a mesma imagem, vale o primeiro.`))return;
+  try{for(let k=0;k<L.length;k+=400){const b=db.batch();L.slice(k,k+400).forEach(o=>b.update(db.collection("imagens").doc(o.x.id),{nome:o.u[0].nome.slice(0,80)}));await b.commit()}
+    L.forEach(o=>o.x.nome=o.u[0].nome.slice(0,80));pintarImgs();toast(`${L.length} imagem(ns) renomeada(s)`)}catch(e){toast(msg(e),1)}}
+
 /* ===== DUPLICADOS ===== */
 const keyN=s=>norm(s).replace(/[^a-z0-9]/g,"");
 function nomeSim(x,y){const a=keyN(x),b=keyN(y);if(!a||!b)return false;if(a===b)return true;const[s,l]=a.length<b.length?[a,b]:[b,a];return s.length>=10&&l.includes(s)&&s.length/l.length>=.7}
@@ -524,19 +544,19 @@ const filtraUso=(L,f)=>f==="nao"?L.filter(x=>!usoDe(x).length):f==="sim"?L.filte
 function barra(el,f,fn,L){const u=L.filter(x=>usoDe(x).length).length;$(el).innerHTML=[["todas","Todas ("+L.length+")"],["nao","Não usadas ("+(L.length-u)+")"],["sim","Já usadas ("+u+")"]].map(([k,t])=>`<button class="btn s${f===k?"":" o"}" onclick="${fn}('${k}')">${t}</button>`).join("")}
 function rImgs(){$("bc").textContent=imgs.length+(imgs.length===1?" imagem":" imagens");pintarImgs()}
 function setFImg(f){fImg=f;pintarImgs()}
-function pintarImgs(){barra("imF",fImg,"setFImg",imgs);const L=imgs.map((x,i)=>[x,i]).filter(([x])=>filtraUso([x],fImg).length);
-  $("ig").innerHTML=L.map(([x,i])=>`<div class="im"><img src="${x.data}" alt="" loading="lazy"><span>${esc(x.nome)} · ${Math.round((x.data||"").length*.75/1024)} KB</span>${badges(x)}<button class="d" onclick="delImg(${i})">Excluir</button></div>`).join("")||`<p class="hint">${imgs.length?"Nenhuma imagem neste filtro.":"Nenhuma imagem ainda."}</p>`}
+function pintarImgs(){barra("imF",fImg,"setFImg",imgs);const q=norm($("imQ").value),L=imgs.map((x,i)=>[x,i]).filter(([x])=>filtraUso([x],fImg).length&&achaImg(x,q));
+  $("ig").innerHTML=L.map(([x,i])=>`<div class="im"><img src="${x.data}" alt="" loading="lazy"><span>${esc(x.nome)} · ${Math.round((x.data||"").length*.75/1024)} KB</span>${badges(x)}<div style="display:flex;border-top:1px solid var(--bd)"><button class="d" style="flex:1;border-top:0;color:var(--pe)" onclick="renImg(${i})">Renomear</button><button class="d" style="flex:1;border-top:0" onclick="delImg(${i})">Excluir</button></div></div>`).join("")||`<p class="hint">${imgs.length?"Nenhuma imagem encontrada neste filtro ou busca.":"Nenhuma imagem ainda."}</p>`}
 async function delImg(i){const x=imgs[i],uso=usoDe(x).map(p=>p.nome);
   if(!confirm(uso.length?`Esta imagem foi usada em: ${uso.join(", ")}. Eles continuam com a cópia da foto. Excluir do banco?`:"Excluir esta imagem do banco?"))return;
   try{await db.collection("imagens").doc(x.id).delete();imgs.splice(i,1);rImgs();toast("Imagem excluída")}catch(e){toast(msg(e),1)}}
 let pickMode="b",pickList=[];
 function abrirPick(cb){pickCb=cb||(async x=>{try{x.cat?selImg(x.data,x.id):selImg(await comprimir(x.data,640,.78),x.id)}catch(e){toast(msg(e),1)}});
-  pickProd=!cb;fPick=pickProd&&edit<0?"nao":"todas";$("pkTabs").style.display=cb?"none":"flex";pickMode="b";$("mI").style.display="flex";rPick()}
+  pickProd=!cb;fPick=pickProd&&edit<0?"nao":"todas";$("pkTabs").style.display=cb?"none":"flex";pickMode="b";$("pkQ").value="";$("mI").style.display="flex";rPick()}
 function usadasCat(){const m=new Map();prods.forEach(p=>{if(!p.imagem)return;if(!m.has(p.imagem))m.set(p.imagem,{data:p.imagem,id:p.imagemId||"",nomes:[],cat:true});m.get(p.imagem).nomes.push(p.nome)});return[...m.values()]}
 function pickTab(t){pickMode=t;rPick()}
 function setFPick(f){fPick=f;rPick()}
 function rPick(){const bank=pickMode==="b",bd=bank&&pickProd;$("pkB").className="btn s"+(bank?"":" o");$("pkC").className="btn s"+(bank?" o":"");
-  let L=bank?imgs:usadasCat();if(bd)L=filtraUso(L,fPick);pickList=L;$("pkF").style.display=bd?"flex":"none";if(bd)barra("pkF",fPick,"setFPick",imgs);
+  let L=bank?imgs:usadasCat();if(bd)L=filtraUso(L,fPick);{const q=norm($("pkQ").value);if(q)L=L.filter(x=>x.cat?norm(x.nomes.join(" ")).includes(q):achaImg(x,q))}pickList=L;$("pkF").style.display=bd?"flex":"none";if(bd)barra("pkF",fPick,"setFPick",imgs);
   $("pk").innerHTML=L.length?L.map((x,i)=>`<div class="im" onclick="escolher(${i})"><img src="${x.data}" alt="" loading="lazy"><span>${esc(x.cat?x.nomes[0]+(x.nomes.length>1?" +"+(x.nomes.length-1):""):x.nome)}</span>${bd?badges(x):""}</div>`).join(""):`<p class="hint">${bank?(imgs.length?"Nenhuma imagem neste filtro.":"O banco está vazio. Envie fotos na aba Imagens."):"Nenhum produto com imagem ainda."}</p>`}
 function escolher(i){const f=pickCb,x=pickList[i];
   if(pickProd){const cur=edit>=0?prods[edit]:null,uso=(x.cat?prods.filter(p=>p.imagem===x.data):usoDe(x)).filter(p=>p!==cur);
