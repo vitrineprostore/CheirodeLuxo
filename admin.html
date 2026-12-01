@@ -191,6 +191,8 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
         <div class="card"><h3>Pix da loja</h3><div class="hint" style="margin-bottom:10px">Gera o QR Code com o total da sacolinha. Chave vazia desativa.</div>
           <div class="f"><label for="px1">Chave Pix</label><input id="px1" placeholder="CPF/CNPJ, e-mail, +55… ou aleatória" autocomplete="off"></div>
           <div class="g2"><div class="f"><label for="px2">Recebedor</label><input id="px2" maxlength="25"></div><div class="f"><label for="px3">Cidade</label><input id="px3" maxlength="15"></div></div></div></div>
+        <div class="gr2" style="margin-top:14px"><div class="card"><h3>Faixa do topo do site</h3><div class="hint" style="margin-bottom:10px">Frase curta e forte. Vazio = automática: mostra o desconto por quantidade (se ativo) ou "Peça agora pelo WhatsApp".</div><div class="f"><label for="pmT">Texto da faixa</label><input id="pmT" maxlength="60" placeholder="🔥 Peça agora pelo WhatsApp"></div></div>
+          <div class="card"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Desconto por quantidade</h3><label class="sw" style="margin:0"><input type="checkbox" id="dqA" aria-label="Ativar desconto por quantidade"><span></span></label></div><div class="hint" style="margin-bottom:10px">Aplicado automaticamente na sacolinha. Não acumula com o cupom: vale o maior desconto.</div><div class="g2"><div class="f"><label for="dqM">Mínimo de produtos</label><input id="dqM" inputmode="numeric" placeholder="5"></div><div class="f"><label for="dqP">Desconto (%)</label><input id="dqP" inputmode="decimal" placeholder="10"></div></div></div></div>
         <div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Cupom de primeira compra</h3><label class="sw" title="Ativar cupom" style="margin:0"><input type="checkbox" id="cpA" aria-label="Ativar cupom"><span></span></label></div>
           <div class="hint" style="margin-bottom:10px">Aparece na sacolinha. Vale uma vez por aparelho e fica registrado no pedido (código e desconto). Desativado, o campo some da loja.</div>
           <div class="g3"><div class="f"><label for="cpC">Código do cupom</label><input id="cpC" maxlength="20" placeholder="PRIMEIRA10" style="text-transform:uppercase"></div>
@@ -321,7 +323,7 @@ const desde=()=>{const d=+$("per").value;return d?Date.now()-d*864e5:0};
 const pedPer=()=>{const s=desde();return pedidos.filter(p=>p.data>=s)};
 const stP=p=>p.status||"pendente",valP=p=>p.valorFinal!=null?+p.valorFinal:+p.total||0,tvP=p=>p.vendaEm||p.data;
 const vendasPer=()=>{const s=desde();return pedidos.filter(p=>stP(p)==="confirmada"&&tvP(p)>=s).sort((x,y)=>tvP(y)-tvP(x))};
-const itensTxt=p=>(p.itens||[]).map(i=>i.nome+" x"+i.qtd).join(", ")+(p.cupom?` · Cupom ${p.cupom} (−${R(p.desconto)})`:"");
+const itensTxt=p=>(p.itens||[]).map(i=>i.nome+" x"+i.qtd).join(", ")+(p.cupom?` · ${/^AUTO /.test(p.cupom)?"Desconto "+p.cupom.slice(5):"Cupom "+p.cupom} (−${R(p.desconto)})`:"");
 function mk(id,cfgc){if(CH[id])CH[id].destroy();const c=$(id);if(!c||typeof Chart==="undefined")return;CH[id]=new Chart(c,cfgc)}
 const PAL=["#5B2D8E","#C9A24B","#7B2FBE","#9a7728","#a78bd1","#2D1B5E","#E6CC8A"];
 function rDash(){
@@ -338,7 +340,7 @@ function rDash(){
    <div><span class="ic">${ico("eye")}</span><span><b>${prods.length-at.length}</b><small>Ocultos</small></span></div>
    <div><span class="ic">${ico("alert")}</span><span><b>${sem.length}</b><small>Sem imagem</small></span></div>
    <div><span class="ic">${ico("star")}</span><span><b>${pm}</b><small>Em promoção</small></span></div>
-   <div><span class="ic">${ico("tag")}</span><span><b>${R(pd.reduce((s,p)=>s+(+p.desconto||0),0))}</b><small>Descontos em cupons</small></span></div>
+   <div><span class="ic">${ico("tag")}</span><span><b>${R(pd.reduce((s,p)=>s+(+p.desconto||0),0))}</b><small>Descontos concedidos</small></span></div>
    <div><span class="ic">${ico("alert")}</span><span><b>${prods.filter(p=>p.estoque!=null&&p.estoque<=EB).length}</b><small>Estoque baixo ou esgotado</small></span></div>
    <div><span class="ic">${ico("dollar")}</span><span><b>${R(med)}</b><small>Preço médio</small></span></div>
    <div><span class="ic">${ico("layers")}</span><span><b>${banners.length}</b><small>Banners</small></span></div>
@@ -590,7 +592,7 @@ function logoComprimir(src,max){return new Promise((ok,no)=>{const im=new Image(
     c.getContext("2d").drawImage(im,0,0,c.width,c.height);let d=c.toDataURL("image/webp",.9);if(!d.startsWith("data:image/webp"))d=c.toDataURL("image/png");ok(d)};
   im.onerror=()=>no(new Error("Não foi possível ler a imagem"));im.src=src})}
 function mostrarLogo(){$("lgp").src=logoNovo;$("lgp").style.display=logoNovo?"block":"none";$("lgv").textContent=logoNovo?"":"Sem logo: o site mostra o nome da loja em texto."}
-function rConfig(){logoNovo=cfg.logo||"";mostrarLogo();$("ct1").value=cfg.whatsapp||"";$("ct2").value=cfg.instagram||"";$("px1").value=cfg.pixChave||"";$("px2").value=cfg.pixNome||"";$("px3").value=cfg.pixCidade||"";const cp=cfg.cupom||{};$("cpA").checked=!!cp.ativo;$("cpC").value=cp.codigo||"";$("cpT").value=cp.tipo||"percentual";$("cpV").value=cp.valor?String(cp.valor).replace(".",","):"";$("cpM").value=cp.minimo?String(cp.minimo).replace(".",","):""}
+function rConfig(){logoNovo=cfg.logo||"";mostrarLogo();$("ct1").value=cfg.whatsapp||"";$("ct2").value=cfg.instagram||"";$("px1").value=cfg.pixChave||"";$("px2").value=cfg.pixNome||"";$("px3").value=cfg.pixCidade||"";const cp=cfg.cupom||{},dq=cfg.descQtd||{};$("dqA").checked=!!dq.ativo;$("dqM").value=dq.min||"";$("dqP").value=dq.percent?String(dq.percent).replace(".",","):"";$("pmT").value=cfg.promoTexto||"";$("cpA").checked=!!cp.ativo;$("cpC").value=cp.codigo||"";$("cpT").value=cp.tipo||"percentual";$("cpV").value=cp.valor?String(cp.valor).replace(".",","):"";$("cpM").value=cp.minimo?String(cp.minimo).replace(".",","):""}
 $("lgf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{logoNovo=await logoComprimir(await lerArq(f),520);mostrarLogo();toast("Logo pronta. Toque em Salvar para publicar.")}catch(er){toast(msg(er),1)}e.target.value=""};
 function remLogo(){logoNovo="";mostrarLogo()}
@@ -600,6 +602,9 @@ async function salvarLoja(){
   if(k&&(!d.pixNome||!d.pixCidade))return toast("Informe o nome do recebedor e a cidade do Pix",1);
   const cv=num($("cpV").value),cc=$("cpC").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
   if($("cpA").checked){if(!/^[A-Z0-9]{3,20}$/.test(cc))return toast("Cupom: use de 3 a 20 letras ou números no código",1);if(!(cv>0))return toast("Cupom: informe o valor do desconto",1);if($("cpT").value==="percentual"&&cv>90)return toast("Cupom: o percentual máximo é 90%",1)}
+  const dm=parseInt($("dqM").value,10),dp=num($("dqP").value);
+  if($("dqA").checked){if(!(dm>=2&&dm<=50))return toast("Desconto por quantidade: mínimo de 2 a 50 produtos",1);if(!(dp>0&&dp<=90))return toast("Desconto por quantidade: percentual de 1 a 90",1)}
+  d.descQtd={ativo:$("dqA").checked,min:dm>=2?dm:5,percent:dp>0?dp:10};d.promoTexto=$("pmT").value.trim().slice(0,60);
   d.cupom={ativo:$("cpA").checked,codigo:cc,tipo:$("cpT").value,valor:cv||0,minimo:num($("cpM").value)||0};
   $("bls").disabled=true;
   try{await db.collection("config").doc("loja").set(d,{merge:true});cfg={...cfg,...d};$("lbS").innerHTML=logoHtml(cfg.logo);toast("Configurações salvas. Já estão na loja.")}catch(e){toast(msg(e),1)}
