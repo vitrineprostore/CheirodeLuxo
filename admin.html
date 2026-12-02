@@ -191,6 +191,11 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
         <div class="card"><h3>Pix da loja</h3><div class="hint" style="margin-bottom:10px">Gera o QR Code com o total da sacolinha. Chave vazia desativa.</div>
           <div class="f"><label for="px1">Chave Pix</label><input id="px1" placeholder="CPF/CNPJ, e-mail, +55… ou aleatória" autocomplete="off"></div>
           <div class="g2"><div class="f"><label for="px2">Recebedor</label><input id="px2" maxlength="25"></div><div class="f"><label for="px3">Cidade</label><input id="px3" maxlength="15"></div></div></div></div>
+        <div class="card" style="margin-top:14px"><h3>Estatísticas de visitas (Google Analytics)</h3>
+          <div class="hint" style="margin-bottom:10px">Cole o ID de medição do GA4 (G-ABC123XYZ) ou o ID do Google Tag Manager (GTM-ABC123). Só carrega depois que o visitante aceita os cookies. Vazio = desligado. O painel nunca é medido.</div>
+          <div class="f" style="max-width:300px"><label for="gaI">ID de medição ou do Tag Manager</label><input id="gaI" placeholder="G-XXXXXXXXXX ou GTM-XXXXXXX" maxlength="18" autocomplete="off" style="text-transform:uppercase"></div>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500;color:var(--t)"><input type="checkbox" id="gaD"> Não contar as minhas visitas neste aparelho</label>
+          <div class="hint" style="margin-top:6px">Ligado automaticamente quando você entra no painel. Em outro aparelho, abra o site com <b>?dono=1</b> no final do endereço (e <b>?dono=0</b> para voltar a contar).</div></div>
         <div class="gr2" style="margin-top:14px"><div class="card"><h3>Faixa do topo do site</h3><div class="hint" style="margin-bottom:10px">Frase curta e forte. Vazio = automática: mostra o desconto por quantidade (se ativo) ou "Peça agora pelo WhatsApp".</div><div class="f"><label for="pmT">Texto da faixa</label><input id="pmT" maxlength="60" placeholder="🔥 Peça agora pelo WhatsApp"></div></div>
           <div class="card"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Desconto por quantidade</h3><label class="sw" style="margin:0"><input type="checkbox" id="dqA" aria-label="Ativar desconto por quantidade"><span></span></label></div><div class="hint" style="margin-bottom:10px">Aplicado automaticamente na sacolinha. Não acumula com o cupom: vale o maior desconto.</div><div class="g2"><div class="f"><label for="dqM">Mínimo de produtos</label><input id="dqM" inputmode="numeric" placeholder="5"></div><div class="f"><label for="dqP">Desconto (%)</label><input id="dqP" inputmode="decimal" placeholder="10"></div></div></div></div>
         <div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Cupom de primeira compra</h3><label class="sw" title="Ativar cupom" style="margin:0"><input type="checkbox" id="cpA" aria-label="Ativar cupom"><span></span></label></div>
@@ -292,7 +297,7 @@ const logoHtml=l=>l?`<img src="${l}" alt="Cheiro de Luxo">`:"Cheiro de Luxo";
 db.collection("config").doc("loja").get().then(d=>{if(d.exists&&d.data().logo)$("lbL").innerHTML=logoHtml(d.data().logo)}).catch(()=>{});
 auth.onAuthStateChanged(u=>{
   $("vLogin").style.display=u?"none":"grid";$("vApp").style.display=u?"block":"none";
-  if(u){$("usr").textContent=(u.email||"A")[0].toUpperCase();$("usr").title=u.email||"";iniciar()}else if(unsubPed){unsubPed();unsubPed=null}
+  if(u){try{if(localStorage.getItem("cl_dono")===null)localStorage.setItem("cl_dono","1")}catch(e){}$("usr").textContent=(u.email||"A")[0].toUpperCase();$("usr").title=u.email||"";iniciar()}else if(unsubPed){unsubPed();unsubPed=null}
 });
 function entrar(){const e=$("le").value.trim(),s=$("ls").value;if(!e||!s)return toast("Informe e-mail e senha",1);
   $("bl").disabled=true;auth.signInWithEmailAndPassword(e,s).catch(x=>toast(msg(x),1)).finally(()=>$("bl").disabled=false)}
@@ -592,7 +597,7 @@ function logoComprimir(src,max){return new Promise((ok,no)=>{const im=new Image(
     c.getContext("2d").drawImage(im,0,0,c.width,c.height);let d=c.toDataURL("image/webp",.9);if(!d.startsWith("data:image/webp"))d=c.toDataURL("image/png");ok(d)};
   im.onerror=()=>no(new Error("Não foi possível ler a imagem"));im.src=src})}
 function mostrarLogo(){$("lgp").src=logoNovo;$("lgp").style.display=logoNovo?"block":"none";$("lgv").textContent=logoNovo?"":"Sem logo: o site mostra o nome da loja em texto."}
-function rConfig(){logoNovo=cfg.logo||"";mostrarLogo();$("ct1").value=cfg.whatsapp||"";$("ct2").value=cfg.instagram||"";$("px1").value=cfg.pixChave||"";$("px2").value=cfg.pixNome||"";$("px3").value=cfg.pixCidade||"";const cp=cfg.cupom||{},dq=cfg.descQtd||{};$("dqA").checked=!!dq.ativo;$("dqM").value=dq.min||"";$("dqP").value=dq.percent?String(dq.percent).replace(".",","):"";$("pmT").value=cfg.promoTexto||"";$("cpA").checked=!!cp.ativo;$("cpC").value=cp.codigo||"";$("cpT").value=cp.tipo||"percentual";$("cpV").value=cp.valor?String(cp.valor).replace(".",","):"";$("cpM").value=cp.minimo?String(cp.minimo).replace(".",","):""}
+function rConfig(){logoNovo=cfg.logo||"";mostrarLogo();$("ct1").value=cfg.whatsapp||"";$("ct2").value=cfg.instagram||"";$("px1").value=cfg.pixChave||"";$("px2").value=cfg.pixNome||"";$("px3").value=cfg.pixCidade||"";const cp=cfg.cupom||{},dq=cfg.descQtd||{};$("gaI").value=cfg.gaId||"";try{$("gaD").checked=localStorage.getItem("cl_dono")==="1"}catch(e){}$("dqA").checked=!!dq.ativo;$("dqM").value=dq.min||"";$("dqP").value=dq.percent?String(dq.percent).replace(".",","):"";$("pmT").value=cfg.promoTexto||"";$("cpA").checked=!!cp.ativo;$("cpC").value=cp.codigo||"";$("cpT").value=cp.tipo||"percentual";$("cpV").value=cp.valor?String(cp.valor).replace(".",","):"";$("cpM").value=cp.minimo?String(cp.minimo).replace(".",","):""}
 $("lgf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{logoNovo=await logoComprimir(await lerArq(f),520);mostrarLogo();toast("Logo pronta. Toque em Salvar para publicar.")}catch(er){toast(msg(er),1)}e.target.value=""};
 function remLogo(){logoNovo="";mostrarLogo()}
@@ -602,6 +607,8 @@ async function salvarLoja(){
   if(k&&(!d.pixNome||!d.pixCidade))return toast("Informe o nome do recebedor e a cidade do Pix",1);
   const cv=num($("cpV").value),cc=$("cpC").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
   if($("cpA").checked){if(!/^[A-Z0-9]{3,20}$/.test(cc))return toast("Cupom: use de 3 a 20 letras ou números no código",1);if(!(cv>0))return toast("Cupom: informe o valor do desconto",1);if($("cpT").value==="percentual"&&cv>90)return toast("Cupom: o percentual máximo é 90%",1)}
+  const ga=$("gaI").value.trim().toUpperCase();if(ga&&!/^(G|GTM)-[A-Z0-9]{4,14}$/.test(ga))return toast("Google Analytics: o ID deve começar com G- ou GTM- (ex.: G-ABC123XYZ)",1);
+  d.gaId=ga;try{localStorage.setItem("cl_dono",$("gaD").checked?"1":"0")}catch(e){}
   const dm=parseInt($("dqM").value,10),dp=num($("dqP").value);
   if($("dqA").checked){if(!(dm>=2&&dm<=50))return toast("Desconto por quantidade: mínimo de 2 a 50 produtos",1);if(!(dp>0&&dp<=90))return toast("Desconto por quantidade: percentual de 1 a 90",1)}
   d.descQtd={ativo:$("dqA").checked,min:dm>=2?dm:5,percent:dp>0?dp:10};d.promoTexto=$("pmT").value.trim().slice(0,60);

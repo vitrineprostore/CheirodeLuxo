@@ -193,6 +193,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
 .est{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;padding:3px 11px;border-radius:99px;background:rgba(91,45,142,.08);color:var(--p);letter-spacing:.01em}
 .est i{font-size:.82em}.est.low{background:#fbf3dc;color:#8a6a1c}.est.zero{background:#eceaf1;color:#6a6478}
 .es{margin:-2px 0 8px}.pc.sold .pi img{filter:grayscale(.7);opacity:.65}.b1:disabled{opacity:.55;cursor:not-allowed}
+#ckBanner{position:fixed;left:12px;right:12px;bottom:12px;z-index:95;max-width:760px;margin:auto;background:#fff;border-radius:20px;box-shadow:0 10px 40px rgba(45,27,94,.28);padding:14px 76px 14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:.82rem;color:#1A1225}
+#ckBanner p{flex:1 1 240px;margin:0}#ckBanner a{color:var(--p);text-decoration:underline}#ckBanner div{display:flex;gap:8px}
+.ck-s{background:var(--grad);color:#fff;font-weight:800;padding:9px 18px;border-radius:12px}.ck-n{background:rgba(120,120,128,.14);color:var(--pe);font-weight:700;padding:9px 18px;border-radius:12px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -274,7 +277,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
     <div><h4>Explore</h4><div id="fcats"></div></div>
     <div><h4>Atendimento</h4><a data-wa target="_blank" rel="noopener">WhatsApp</a><a href="tel:+5585999999999">(85) 99999-9999</a><a href="https://instagram.com/cheirodeluxo" target="_blank" rel="noopener">@cheirodeluxo</a></div>
   </div>
-  <div class="cp"><span>© 2026 Cheiro de Luxo. Todos os direitos reservados · <a href="privacidade.html">Política de Privacidade</a></span><span>Desenvolvido por <a href="#" style="display:inline">Two Designer / Grupo Mega</a></span></div>
+  <div class="cp"><span>© 2026 Cheiro de Luxo. Todos os direitos reservados · <a href="privacidade.html">Política de Privacidade</a><a href="#" id="ckLink" style="display:none;margin-left:8px" onclick="resetConsent();return false">· Cookies</a></span><span>Desenvolvido por <a href="#" style="display:inline">Two Designer / Grupo Mega</a></span></div>
 </footer>
 
 <a class="whatsapp" data-wa target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
@@ -430,7 +433,7 @@ function abrirProduto(i,push=true){
   const im=$("modalImg");im.src=p.imagem;im.alt=p.nome;im.onerror=()=>{im.onerror=null;im.src=PH};
   const b=$("modalBadge");b.textContent=p.badge;b.className="bd "+bc(p.badge);b.style.display=p.badge?"":"none";
   $("varWrap").hidden=!p.variacoes.length;$("variacao").innerHTML=p.variacoes.map(v=>`<option>${esc(v.nome)}${v.preco!=null&&!isNaN(v.preco)?" — "+R(v.preco):""}</option>`).join("");
-  $("obs").value="";$("modalEst").innerHTML=estHtml(p);{const so=p.estoque===0,bt=$("btnAddModal");bt.disabled=so;bt.innerHTML=so?'<i class="fas fa-ban"></i> Esgotado':'<i class="fas fa-bag-shopping"></i> Adicionar à sacolinha';$("wppSolo").style.display=so?"none":""}
+  $("obs").value="";rastrear("view_item",{currency:"BRL",value:p.preco,items:[{item_id:p.id,item_name:p.nome,price:p.preco}]});$("modalEst").innerHTML=estHtml(p);{const so=p.estoque===0,bt=$("btnAddModal");bt.disabled=so;bt.innerHTML=so?'<i class="fas fa-ban"></i> Esgotado':'<i class="fas fa-bag-shopping"></i> Adicionar à sacolinha';$("wppSolo").style.display=so?"none":""}
   {const n=p.notas;$("viewers").textContent=[n.topo&&"Topo: "+n.topo,n.coracao&&"Coração: "+n.coracao,n.fundo&&"Fundo: "+n.fundo].filter(Boolean).join(" · ")}
   const rel=produtos.map((x,k)=>[x,k]).filter(([x,k])=>k!==i&&x.categoria===p.categoria).slice(0,6);
   $("rel").innerHTML=rel.length?`<h3>Veja também</h3><div class="car">${rel.map(([x,k])=>card(x,k)).join("")}</div>`:"";
@@ -455,7 +458,7 @@ function enviarPedido(){
   if(!nome||!cidade||!endereco){alert("Preencha todos os dados");return}
   const p=produtos[cur],v=p.variacoes[$("variacao").selectedIndex],obs=$("obs").value.trim(),total=precoAtual()*qtdAtual,cod=novoCodigo();
   const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Produto:* ${p.nome}${v?" — "+v.nome:""}${qtdAtual>1?" x"+qtdAtual:""}\n💰 *Valor:* ${R(total)}${obs?"\n📝 *Obs:* "+obs:""}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
-  Promise.race([registrarPedido([{nome:p.nome+(v?" — "+v.nome:""),qtd:qtdAtual,preco:precoAtual(),pid:p.id}],total,cidade,cod),new Promise(r=>setTimeout(r,900))]).then(()=>{location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`});
+  rastrear("begin_checkout",{currency:"BRL",value:total,items:[{item_id:p.id,item_name:p.nome,price:precoAtual(),quantity:qtdAtual}]});Promise.race([registrarPedido([{nome:p.nome+(v?" — "+v.nome:""),qtd:qtdAtual,preco:precoAtual(),pid:p.id}],total,cidade,cod),new Promise(r=>setTimeout(r,900))]).then(()=>{location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`});
 }
 
 /* ===== CARRINHO ===== */
@@ -469,7 +472,7 @@ function addCarrinho(i,o){
     if(q>livre){q=livre;aviso=true;toast("Só temos "+p.estoque+" unidade(s) em estoque")}}
   const ex=carrinho.find(x=>x.nome===nome&&x.obs===obs&&x.preco===preco);
   if(ex)ex.qtd+=q;else carrinho.push({nome,preco,qtd:q,imagem:p.imagem,descricao:p.descricao,obs,pid:p.id});
-  atualizarCarrinhoUI();if(!aviso)toast("Adicionado à sacolinha");
+  atualizarCarrinhoUI();rastrear("add_to_cart",{currency:"BRL",value:preco*q,items:[{item_id:p.id,item_name:p.nome,price:preco,quantity:q}]});if(!aviso)toast("Adicionado à sacolinha");
 }
 function atualizarCarrinhoUI(){$("cart-count").innerText=carrinho.reduce((s,p)=>s+(p.qtd||1),0);salvar()}
 function abrirCarrinho(){renderCarrinho();$("modalCarrinho").style.display="flex";travar()}
@@ -525,7 +528,7 @@ function finalizarCarrinho(){
   carrinho.forEach(p=>{const s=p.preco*p.qtd;total+=s;lista+=`${p.nome} x${p.qtd} - ${R(s)}${p.obs?" (Obs: "+p.obs+")":""}\n`});
   const DD=calcDesc(total),desc=DD.desc,net=DD.net,tipo=DD.tipo;
   const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Pedido:*\n${lista}\n${desc>0?`💰 *Subtotal:* ${R(total)}\n🎟️ *${tipo==="cupom"?"Cupom "+cupomAplicado.codigo:"Desconto "+LOJA.descQtd.min+"+ produtos ("+LOJA.descQtd.percent+"%)"}:* −${R(desc)}\n`:""}💰 *Total:* ${R(net)}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
-  registrarPedido(carrinho,net,cidade,cod,desc>0?{cupom:tipo==="cupom"?cupomAplicado.codigo:`AUTO ${LOJA.descQtd.min}+ PRODUTOS ${LOJA.descQtd.percent}%`,desconto:desc}:null);if(tipo==="cupom"){try{localStorage.setItem("cl_cupom_usado","1")}catch(e){}}
+  rastrear("begin_checkout",{currency:"BRL",value:net,items:carrinho.map(i=>({item_id:i.pid||"",item_name:i.nome,price:i.preco,quantity:i.qtd}))});registrarPedido(carrinho,net,cidade,cod,desc>0?{cupom:tipo==="cupom"?cupomAplicado.codigo:`AUTO ${LOJA.descQtd.min}+ PRODUTOS ${LOJA.descQtd.percent}%`,desconto:desc}:null);if(tipo==="cupom"){try{localStorage.setItem("cl_cupom_usado","1")}catch(e){}}
   let t=5;const iv=setInterval(()=>{
     ce.innerText=`🚀 Enviando seu pedido (${t}s)`;t--;
     if(t<0){clearInterval(iv);carrinho=[];cupomAplicado=null;atualizarCarrinhoUI();renderCarrinho();["nomeCart","cidadeCart","enderecoCart"].forEach(k=>$(k).value="");ce.style.display="none";btn.style.display="flex";fecharCarrinho();location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`}
@@ -589,6 +592,19 @@ document.addEventListener("click",e=>{
 });
 window.addEventListener("load",ajustaPad);window.addEventListener("resize",ajustaPad);window.addEventListener("orientationchange",ajustaPad);ajustaPad();
 
+/* ===== GOOGLE ANALYTICS (ID configurado no painel; só carrega com consentimento; ignora o dono da loja) ===== */
+let gaOn=false,gaGtm=false;
+(function(){try{const q=new URLSearchParams(location.search).get("dono");if(q==="1")localStorage.setItem("cl_dono","1");if(q==="0")localStorage.setItem("cl_dono","0")}catch(e){}})();
+const dono=()=>{try{return localStorage.getItem("cl_dono")==="1"}catch(e){return false}};
+function rastrear(n,p){try{if(!gaOn)return;if(gaGtm){dataLayer.push({ecommerce:null});dataLayer.push({event:n,ecommerce:p||{}})}else if(window.gtag)gtag("event",n,p||{})}catch(e){}}
+function carregarGA(id){gaOn=true;window.dataLayer=window.dataLayer||[];if(/^GTM-/.test(id)){gaGtm=true;dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});const sg=document.createElement("script");sg.async=true;sg.src="https://www.googletagmanager.com/gtm.js?id="+id;document.head.appendChild(sg);return}window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",id,{allow_google_signals:false,allow_ad_personalization_signals:false});const sc=document.createElement("script");sc.async=true;sc.src="https://www.googletagmanager.com/gtag/js?id="+id;document.head.appendChild(sc)}
+function mostrarConsent(id){if($("ckBanner"))return;const b=document.createElement("div");b.id="ckBanner";b.setAttribute("role","dialog");b.setAttribute("aria-label","Aviso de cookies");
+  b.innerHTML='<p>Usamos cookies de estatística (Google Analytics) para melhorar a loja. Não coletamos seu nome nem seu endereço. <a href="privacidade.html" target="_blank" rel="noopener">Saiba mais</a></p><div><button type="button" class="ck-n" id="ckN">Recusar</button><button type="button" class="ck-s" id="ckS">Aceitar</button></div>';document.body.appendChild(b);
+  $("ckS").onclick=()=>{try{localStorage.setItem("cl_consent","1")}catch(e){}b.remove();carregarGA(id)};$("ckN").onclick=()=>{try{localStorage.setItem("cl_consent","0")}catch(e){}b.remove()}}
+function resetConsent(){try{localStorage.removeItem("cl_consent")}catch(e){}location.reload()}
+function iniciarGA(){const id=String(LOJA.gaId||"").toUpperCase();if(gaOn||dono()||!/^(G|GTM)-[A-Z0-9]{4,14}$/.test(id))return;$("ckLink").style.display="";
+  let c=null;try{c=localStorage.getItem("cl_consent")}catch(e){}if(c==="1")carregarGA(id);else if(c===null)mostrarConsent(id)}
+
 /* ===== LOGO + PIX (config/loja no Firestore, editado no painel) ===== */
 const COD_AL="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function novoCodigo(){const a=new Uint8Array(6);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else a.forEach((_,i)=>a[i]=Math.random()*256);return"CL-"+[...a].map(n=>COD_AL[n%COD_AL.length]).join("")}
@@ -603,7 +619,7 @@ async function carregarConfig(){
     if(LOJA.logo){const a=document.querySelector("a.logo");a.innerHTML=`<img src="${LOJA.logo}" alt="${esc(CONFIG.nomeLoja)}" style="height:48px;width:auto;display:block">`;a.style.cssText="display:flex;align-items:center"}
     if(LOJA.whatsapp){const d=String(LOJA.whatsapp);TELEFONE=d;document.querySelectorAll("[data-wa]").forEach(a=>a.href=`https://wa.me/${d}`);document.querySelectorAll('a[href^="tel:"]').forEach(a=>{a.href="tel:+"+d;if(!a.querySelector("i")&&d.length>=12)a.textContent=`(${d.slice(2,4)}) ${d.slice(4,-4)}-${d.slice(-4)}`})}
     if(LOJA.instagram)document.querySelectorAll('a[href*="instagram.com"]').forEach(a=>{a.href="https://instagram.com/"+LOJA.instagram;if(!a.querySelector("i"))a.textContent="@"+LOJA.instagram});
-    ajustaPad();depoAvaliacao();faixaTopo();
+    ajustaPad();depoAvaliacao();faixaTopo();iniciarGA();
     if(typeof renderCarrinho==="function")renderCarrinho();
   }catch(e){}
 }
