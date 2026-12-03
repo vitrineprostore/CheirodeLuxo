@@ -1,12 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-53X6BC4H"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title id="tituloLoja">Cheiro de Luxo · Perfumes</title>
@@ -605,7 +599,7 @@ const dono=()=>{try{return localStorage.getItem("cl_dono")==="1"}catch(e){return
 function rastrear(n,p){try{if(!gaOn)return;if(gaGtm){dataLayer.push({ecommerce:null});dataLayer.push({event:n,ecommerce:p||{}})}else if(window.gtag)gtag("event",n,p||{})}catch(e){}}
 function carregarGA(id){gaOn=true;window.dataLayer=window.dataLayer||[];if(/^GTM-/.test(id)){gaGtm=true;dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});const sg=document.createElement("script");sg.async=true;sg.src="https://www.googletagmanager.com/gtm.js?id="+id;document.head.appendChild(sg);return}window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",id,{allow_google_signals:false,allow_ad_personalization_signals:false});const sc=document.createElement("script");sc.async=true;sc.src="https://www.googletagmanager.com/gtag/js?id="+id;document.head.appendChild(sc)}
 function mostrarConsent(id){if($("ckBanner"))return;const b=document.createElement("div");b.id="ckBanner";b.setAttribute("role","dialog");b.setAttribute("aria-label","Aviso de cookies");
-  b.innerHTML='<p>Utilizamos cookies para melhorar a sua experiência em nosso site. Ao continuar navegando você concorda com a nossa política de privacidade. <a href="privacidade.html" target="_blank" rel="noopener">Saiba mais</a></p><div><button type="button" class="ck-n" id="ckN">Recusar</button><button type="button" class="ck-s" id="ckS">Aceitar</button></div>';document.body.appendChild(b);
+  b.innerHTML='<p>Utilizamos cookies para melhorar a sua experiência em nosso site. Ao continuar navegando você concorda com a nossa <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</p><div><button type="button" class="ck-n" id="ckN">Recusar</button><button type="button" class="ck-s" id="ckS">Aceitar</button></div>';document.body.appendChild(b);
   $("ckS").onclick=()=>{try{localStorage.setItem("cl_consent","1")}catch(e){}b.remove();carregarGA(id)};$("ckN").onclick=()=>{try{localStorage.setItem("cl_consent","0")}catch(e){}b.remove()}}
 function resetConsent(){try{localStorage.removeItem("cl_consent")}catch(e){}location.reload()}
 function iniciarGA(){const id=String(LOJA.gaId||"").toUpperCase();if(gaOn||dono()||!/^(G|GTM)-[A-Z0-9]{4,14}$/.test(id))return;$("ckLink").style.display="";

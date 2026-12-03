@@ -143,7 +143,7 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
 
       <section id="v_produtos" hidden>
         <div class="row"><div class="tools"><input id="bp" placeholder="Buscar produto ou marca…" aria-label="Buscar"><select id="fcat" aria-label="Categoria"></select>
-          <select id="fst" aria-label="Status"><option value="">Todos</option><option value="a">Ativos</option><option value="o">Ocultos</option><option value="s">Sem imagem</option><option value="e">Estoque baixo / esgotado</option></select></div>
+          <select id="fst" aria-label="Status"><option value="">Todos</option><option value="a">Ativos</option><option value="o">Ocultos</option><option value="s">Sem imagem</option><option value="e">Estoque baixo / esgotado</option><option value="c">Sem custo informado</option></select></div>
           <span class="tools"><button class="btn o" onclick="verDups()">Verificar duplicados</button><button class="btn" onclick="editar(-1)">Novo produto</button></span></div>
         <div class="hint" id="pc" style="margin-bottom:10px"></div><div class="lp" id="lp"></div>
       </section>
@@ -222,6 +222,11 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
     <div class="f"><label for="fp">Preço (R$)</label><input id="fp" inputmode="decimal" placeholder="129,90"></div>
     <div class="f"><label for="fa">Preço antigo</label><input id="fa" inputmode="decimal" placeholder="159,90"></div>
   </div>
+  <div class="f" style="background:var(--bg);border-radius:16px;padding:12px"><b>Custo e precificação</b> <span class="hint">(só você vê; não aparece na loja)</span>
+    <div class="g3" style="margin-top:8px"><div class="f"><label for="fcu">Valor de compra (R$)</label><input id="fcu" inputmode="decimal" placeholder="45,00"></div>
+      <div class="f"><label for="fmt">Método</label><select id="fmt"><option value="markup">Markup (% sobre o custo)</option><option value="margem">Margem (% sobre o preço)</option></select></div>
+      <div class="f"><label for="fpc">Percentual (%)</label><input id="fpc" inputmode="decimal" placeholder="100"></div></div>
+    <div class="row" style="margin:0"><span class="hint" id="fcr">Informe custo e preço para ver lucro e margem.</span><span class="tools"><label class="hint" style="margin:0"><input type="checkbox" id="farr"> arredondar para ,90</label><button type="button" class="btn o s" onclick="aplicarPreco()">Calcular preço</button></span></div></div>
   <div class="g3">
     <div class="f"><label for="fv">Volume</label><input id="fv" placeholder="100ml"></div>
     <div class="f"><label for="fb">Selo</label><select id="fb"><option value="">Nenhum</option><option>Novidade</option><option>Promoção</option><option>Lançamento</option><option>Mais vendido</option></select></div>
@@ -275,7 +280,7 @@ function msg(e){const c=e.code||"";
   if(/permission-denied/.test(c))return"Sem permissão. Confira o e-mail e as regras do Firestore";
   if(c==="auth/too-many-requests")return"Muitas tentativas. Aguarde um pouco";
   if(c==="unavailable")return"Sem conexão com o Firebase";return e.message||"Erro inesperado"}
-let depos=[],depoErr=false,unsubPed=null,pedNovos=0,audioCtx=null,edDep=-1;
+let custos={},custoErr=false,depos=[],depoErr=false,unsubPed=null,pedNovos=0,audioCtx=null,edDep=-1;
 const IC={layout:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
 box:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.05 8.73-5.05M12 22.08V12"/>',
 tag:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><path d="M7 7h.01"/>',
@@ -309,6 +314,7 @@ async function iniciar(){
     banners=b.docs.map(d=>({id:d.id,...d.data()})).sort(ord);bDel=[];imgs=c.docs.map(d=>({id:d.id,...d.data()}));cfg=cf.exists?cf.data():{};
   }catch(e){return toast(msg(e),1)}
   try{const p=await db.collection("pedidos").orderBy("data","desc").limit(2000).get();pedidos=p.docs.map(d=>({id:d.id,...d.data()}));pedErro=false}catch(e){pedidos=[];pedErro=true}
+  try{const cs=await db.collection("custos").get();custos={};cs.docs.forEach(d=>custos[d.id]=d.data());custoErr=false}catch(e){custos={};custoErr=true}
   try{const dd=await db.collection("depoimentos").get();depos=dd.docs.map(x=>({id:x.id,...x.data()})).sort(ord);depoErr=false}catch(e){depos=[];depoErr=true}
   $("lbS").innerHTML=logoHtml(cfg.logo);rConfig();fillCats();go(view);badge();iniciarAvisos();
 }
@@ -346,7 +352,7 @@ function rDash(){
    <div><span class="ic">${ico("alert")}</span><span><b>${sem.length}</b><small>Sem imagem</small></span></div>
    <div><span class="ic">${ico("star")}</span><span><b>${pm}</b><small>Em promoção</small></span></div>
    <div><span class="ic">${ico("tag")}</span><span><b>${R(pd.reduce((s,p)=>s+(+p.desconto||0),0))}</b><small>Descontos concedidos</small></span></div>
-   <div><span class="ic">${ico("alert")}</span><span><b>${prods.filter(p=>p.estoque!=null&&p.estoque<=EB).length}</b><small>Estoque baixo ou esgotado</small></span></div>
+   <div><span class="ic">${ico("alert")}</span><span><b>${prods.filter(p=>p.estoque!=null&&p.estoque<=EB).length}</b><small>Estoque baixo ou esgotado</small></span></div>${lucroTile(pd)}
    <div><span class="ic">${ico("dollar")}</span><span><b>${R(med)}</b><small>Preço médio</small></span></div>
    <div><span class="ic">${ico("layers")}</span><span><b>${banners.length}</b><small>Banners</small></span></div>
    <div><span class="ic">${ico("image")}</span><span><b>${imgs.length}</b><small>Imagens no banco</small></span></div></div>
@@ -472,6 +478,24 @@ async function renomearEmLote(){
   try{for(let k=0;k<L.length;k+=400){const b=db.batch();L.slice(k,k+400).forEach(o=>b.update(db.collection("imagens").doc(o.x.id),{nome:o.u[0].nome.slice(0,80)}));await b.commit()}
     L.forEach(o=>o.x.nome=o.u[0].nome.slice(0,80));pintarImgs();toast(`${L.length} imagem(ns) renomeada(s)`)}catch(e){toast(msg(e),1)}}
 
+/* ===== CUSTO E PRECIFICAÇÃO (coleção "custos": só o administrador lê; nunca vai para a vitrine) ===== */
+const pct1=n=>(Math.round(n*10)/10).toFixed(1).replace(".",",");
+function calcPreco(c,m,p){return m==="margem"?c/(1-p/100):c*(1+p/100)}
+function infoLucro(){const c=num($("fcu").value),pr=num($("fp").value);$("fcr").textContent=c>0&&pr>0?`Lucro: ${R(pr-c)} · Markup: ${pct1((pr/c-1)*100)}% · Margem: ${pct1((1-c/pr)*100)}%`:"Informe custo e preço para ver lucro e margem."}
+function aplicarPreco(){const c=num($("fcu").value),p=num($("fpc").value),m=$("fmt").value;
+  if(!(c>0))return toast("Informe o valor de compra",1);if(!(p>0))return toast("Informe o percentual",1);if(m==="margem"&&p>=100)return toast("A margem precisa ser menor que 100%",1);
+  let v=Math.round(calcPreco(c,m,p)*100)/100;if($("farr").checked){let w=Math.floor(v)+.9;if(w<v)w+=1;v=Math.round(w*100)/100}
+  $("fp").value=v.toFixed(2).replace(".",",");infoLucro()}
+$("fcu").addEventListener("input",infoLucro);$("fp").addEventListener("input",infoLucro);
+async function salvarCusto(dc){const c=num($("fcu").value),pc=num($("fpc").value),had=!!custos[dc];
+  try{if(c>0){const d={custo:c,metodo:$("fmt").value,pct:pc>0?pc:0};await db.collection("custos").doc(dc).set(d);custos[dc]=d}else if(had){await db.collection("custos").doc(dc).delete();delete custos[dc]}return true}
+  catch(e){toast("Produto salvo, mas o custo NÃO foi salvo: publique as regras atualizadas do Firestore.",1);return false}}
+const custoDe=id=>custos[id]||custos[(prods.find(q=>q.id===id)||{})._doc];
+function margemTag(p){const c=custos[p._doc];return c&&p.preco>0?`<span class="tag" title="Lucro ${R(p.preco-c.custo)} por unidade">Margem ${Math.round((1-c.custo/p.preco)*100)}%</span>`:""}
+function lucroTile(vs){if(!Object.keys(custos).length)return"";let l=0,n=0;
+  vs.forEach(p=>{const it=p.itens||[];if(!it.length||it.some(i=>!(i.id&&custoDe(i.id))))return;n++;l+=valP(p)-it.reduce((s,i)=>s+custoDe(i.id).custo*(+i.qtd||1),0)});
+  return`<div><span class="ic">${ico("dollar")}</span><span><b>${R(l)}</b><small>Lucro estimado (${n} de ${vs.length} vendas com custo)</small></span></div>`}
+
 /* ===== DUPLICADOS ===== */
 const keyN=s=>norm(s).replace(/[^a-z0-9]/g,"");
 function nomeSim(x,y){const a=keyN(x),b=keyN(y);if(!a||!b)return false;if(a===b)return true;const[s,l]=a.length<b.length?[a,b]:[b,a];return s.length>=10&&l.includes(s)&&s.length/l.length>=.7}
@@ -494,9 +518,9 @@ function baixasEstoque(p){if(p.estoqueBaixado)return[];const g={};(p.itens||[]).
 /* ===== PRODUTOS ===== */
 function rProds(){
   const q=norm($("bp").value),c=$("fcat").value,s=$("fst").value;
-  const l=prods.map((p,i)=>[p,i]).filter(([p])=>(!q||norm(p.nome+" "+p.marca).includes(q))&&(!c||p.categoria===c)&&(s===""||(s==="a"?p.ativo!==false:s==="o"?p.ativo===false:s==="e"?(p.estoque!=null&&p.estoque<=EB):!p.imagem)));
+  const l=prods.map((p,i)=>[p,i]).filter(([p])=>(!q||norm(p.nome+" "+p.marca).includes(q))&&(!c||p.categoria===c)&&(s===""||(s==="a"?p.ativo!==false:s==="o"?p.ativo===false:s==="e"?(p.estoque!=null&&p.estoque<=EB):s==="c"?!custos[p._doc]:!p.imagem)));
   $("pc").textContent=`${l.length} de ${prods.length} produtos`;
-  $("lp").innerHTML=l.length?l.map(([p,i])=>`<div class="pr"><img src="${p.imagem||""}" alt="" onerror="this.style.visibility='hidden'"><div class="i2"><b>${esc(p.nome)}</b><small>${esc([p.marca,catN(p.categoria),R(p.preco)].filter(Boolean).join(" · "))}</small></div>${!p.imagem?'<span class="tag e">Sem imagem</span>':""}${estTag(p)}${p.badge?`<span class="tag g">${esc(p.badge)}</span>`:""}<label class="sw" title="Visível no site"><input type="checkbox" ${p.ativo!==false?"checked":""} onchange="toggleAtivo(${i},this)" aria-label="Ativar ${esc(p.nome)}"><span></span></label><button class="btn o s" onclick="editar(${i})">Editar</button></div>`).join(""):`<div class="card" style="text-align:center;color:var(--g)">Nenhum produto encontrado.</div>`;
+  $("lp").innerHTML=l.length?l.map(([p,i])=>`<div class="pr"><img src="${p.imagem||""}" alt="" onerror="this.style.visibility='hidden'"><div class="i2"><b>${esc(p.nome)}</b><small>${esc([p.marca,catN(p.categoria),R(p.preco)].filter(Boolean).join(" · "))}</small></div>${!p.imagem?'<span class="tag e">Sem imagem</span>':""}${estTag(p)}${margemTag(p)}${p.badge?`<span class="tag g">${esc(p.badge)}</span>`:""}<label class="sw" title="Visível no site"><input type="checkbox" ${p.ativo!==false?"checked":""} onchange="toggleAtivo(${i},this)" aria-label="Ativar ${esc(p.nome)}"><span></span></label><button class="btn o s" onclick="editar(${i})">Editar</button></div>`).join(""):`<div class="card" style="text-align:center;color:var(--g)">Nenhum produto encontrado.</div>`;
 }
 ["bp","fcat","fst"].forEach(i=>$(i).addEventListener("input",rProds));
 async function toggleAtivo(i,el){const p=prods[i];
@@ -506,7 +530,7 @@ function editar(i){
   edit=i;const p=i>=0?prods[i]:{categoria:allCats()[0],ativo:true,notas:{}};fillCats();
   $("mt").textContent=i>=0?"Editar produto":"Novo produto";$("fn").value=p.nome||"";$("fm").value=p.marca||"";$("fc").value=p.categoria||allCats()[0];
   $("fp").value=p.preco?String(p.preco).replace(".",","):"";$("fa").value=p.precoAntigo?String(p.precoAntigo).replace(".",","):"";
-  $("fv").value=p.ml||"";$("fe").value=p.estoque==null?"":p.estoque;$("fb").value=p.badge||"";$("fat").value=p.ativo===false?"0":"1";
+  $("fv").value=p.ml||"";$("fe").value=p.estoque==null?"":p.estoque;{const cu=custos[p._doc]||{};$("fcu").value=cu.custo?String(cu.custo).replace(".",","):"";$("fmt").value=cu.metodo||"markup";$("fpc").value=cu.pct?String(cu.pct).replace(".",","):"";$("farr").checked=false;infoLucro()}$("fb").value=p.badge||"";$("fat").value=p.ativo===false?"0":"1";
   $("nt").value=p.notas?.topo||"";$("nc").value=p.notas?.coracao||"";$("nf").value=p.notas?.fundo||"";
   $("fd").value=p.descricao||"";$("fx").value=(p.variacoes||[]).map(v=>`${v.nome}=${String(v.preco).replace(".",",")}`).join("\n");
   selImg(p.imagem||"",p.imagemId);$("bx").style.display=i>=0?"":"none";$("mP").style.display="flex";
@@ -520,8 +544,8 @@ async function salvarProd(){
   const p={id,ordem:ant?.ordem??-Date.now(),nome,marca:$("fm").value.trim(),categoria:$("fc").value,preco,precoAntigo:num($("fa").value)||0,ml:$("fv").value.trim(),badge:$("fb").value,ativo:$("fat").value==="1",estoque:fe===""?null:parseInt(fe,10),imagem:imgSel,imagemId:imgId,notas:{topo:$("nt").value.trim(),coracao:$("nc").value.trim(),fundo:$("nf").value.trim()},descricao:$("fd").value.trim(),variacoes};
   if(!ant||keyN(ant.nome)!==keyN(nome)){const nm=prods.filter(q=>q!==ant&&nomeSim(q.nome,nome));if(nm.length&&!confirm("Atenção: já existe produto com nome parecido: "+nm.slice(0,3).map(q=>q.nome).join(", ")+".\n\nSalvar mesmo assim?"))return}
   $("bs").disabled=true;$("bs").textContent="Salvando…";
-  try{const dc=ant?._doc||id;await db.collection("produtos").doc(dc).set(p,{merge:true});const n={...(ant||{}),...p,_doc:dc};edit>=0?prods[edit]=n:prods.unshift(n);prods.sort(ord);
-    fecharM("mP");go(view==="dash"?"dash":"produtos");toast("Produto salvo. Já está na vitrine.")}catch(e){toast(msg(e),1)}
+  try{const dc=ant?._doc||id;await db.collection("produtos").doc(dc).set(p,{merge:true});const okc=await salvarCusto(dc);const n={...(ant||{}),...p,_doc:dc};edit>=0?prods[edit]=n:prods.unshift(n);prods.sort(ord);
+    fecharM("mP");go(view==="dash"?"dash":"produtos");if(okc)toast("Produto salvo. Já está na vitrine.")}catch(e){toast(msg(e),1)}
   $("bs").disabled=false;$("bs").textContent="Salvar";
 }
 async function excluir(){
@@ -651,7 +675,7 @@ async function salvarSelo(){const nt=$("dNota").value.trim(),pd=$("dPed").value.
 /* ===== BACKUP E RESTAURAÇÃO (nunca apaga: só adiciona e atualiza) ===== */
 const limpa=o=>Object.fromEntries(Object.entries(o).filter(([k])=>k[0]!=="_"));
 function montarBackup(){const inc=i=>$(i)&&$(i).checked;
-  const b={app:"cheiro-de-luxo",versao:1,geradoEm:new Date().toISOString(),produtos:prods.map(p=>({_id:p._doc,...limpa(p)})),banners:banners.map(x=>({_id:x.id,...limpa(x)})),depoimentos:depos.map(x=>({_id:x.id,...limpa(x)})),config:limpa(cfg)};
+  const b={app:"cheiro-de-luxo",versao:1,geradoEm:new Date().toISOString(),produtos:prods.map(p=>({_id:p._doc,...limpa(p)})),banners:banners.map(x=>({_id:x.id,...limpa(x)})),depoimentos:depos.map(x=>({_id:x.id,...limpa(x)})),config:limpa(cfg),custos:Object.entries(custos).map(([id,v])=>({_id:id,...v}))};
   if(inc("bkI"))b.imagens=imgs.map(x=>({_id:x.id,...limpa(x)}));if(inc("bkP"))b.pedidos=pedidos.map(x=>({_id:x.id,...limpa(x)}));return b}
 function exportarBackup(){const b=montarBackup(),t=JSON.stringify(b),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"application/json"}));a.download="backup-cheiro-de-luxo-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
   $("bkS").textContent=`Backup baixado: ${b.produtos.length} produtos, ${b.banners.length} banners, ${b.depoimentos.length} depoimentos${b.imagens?", "+b.imagens.length+" imagens":""}${b.pedidos?", "+b.pedidos.length+" pedidos":""} (${(t.length/1048576).toFixed(1)} MB).`}
@@ -661,7 +685,7 @@ function validarBackup(o){if(!o||o.app!=="cheiro-de-luxo"||o.versao!==1)throw ne
 async function aplicarBackup(o){
   const v=validarBackup(o),col=n=>db.collection(n),ops=[],gid=(x,f)=>String(x._id||x.id||f||"").replace(/\//g,"");
   v.prod.forEach(p=>{const i=gid(p,slug(p.nome));if(!i)return;const{_id,...d}=p;d.id=d.id||i;ops.push([col("produtos").doc(i),d])});
-  [["banners","imagem"],["depoimentos","texto"],["imagens","data"],["pedidos",null]].forEach(([c,req])=>(o[c]||[]).forEach(x=>{const i=gid(x);if(!i||(req&&!x[req]))return;const{_id,id:_x,...d}=x;ops.push([col(c).doc(i),d])}));
+  [["banners","imagem"],["custos","custo"],["depoimentos","texto"],["imagens","data"],["pedidos",null]].forEach(([c,req])=>(o[c]||[]).forEach(x=>{const i=gid(x);if(!i||(req&&!x[req]))return;const{_id,id:_x,...d}=x;ops.push([col(c).doc(i),d])}));
   if(o.config&&typeof o.config==="object"&&Object.keys(o.config).length)ops.push([col("config").doc("loja"),o.config]);
   await gravarLote(ops);return{n:ops.length,ign:v.ign}}
 const lerTxt=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error("Falha ao ler o arquivo"));r.readAsText(f)});
