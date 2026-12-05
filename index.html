@@ -196,6 +196,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
 #ckBanner{position:fixed;left:12px;right:12px;bottom:12px;z-index:95;max-width:760px;margin:auto;background:#fff;border-radius:20px;box-shadow:0 10px 40px rgba(45,27,94,.28);padding:14px 76px 14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:.82rem;color:#1A1225}
 #ckBanner p{flex:1 1 240px;margin:0}#ckBanner a{color:var(--p);text-decoration:underline}#ckBanner div{display:flex;gap:8px}
 .ck-s{background:var(--grad);color:#fff;font-weight:800;padding:9px 18px;border-radius:12px}.ck-n{background:rgba(120,120,128,.14);color:var(--pe);font-weight:700;padding:9px 18px;border-radius:12px}
+.es{display:flex;flex-wrap:wrap;gap:6px}.est{margin-right:4px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -359,7 +360,7 @@ function mapear(p){
   let v=p.variacoes||p.variacao||[];
   if(typeof v==="string")v=v.split(",");
   v=(Array.isArray(v)?v:[]).map(x=>typeof x==="object"?{nome:String(x.nome||"").trim(),preco:x.preco!=null?Number(String(x.preco).replace(",",".")):null}:{nome:String(x).trim(),preco:null}).filter(x=>x.nome);
-  return{ativo:p.ativo!==false,marca:String(p.marca||""),ml:String(p.ml||""),antigo:Number(p.precoAntigo)||0,notas:p.notas||{},nome:String(p.nome||"").trim(),preco:Number(String(p.preco).replace(",","."))||0,categoria:String(p.categoria||"").toLowerCase().trim(),imagem:String(p.imagem||""),descricao:String(p.descricao||""),badge:String(p.badge||""),variacoes:v,id:String(p.id||""),estoque:(p.estoque===null||p.estoque===undefined||p.estoque==="")?null:Math.max(0,Math.floor(Number(p.estoque))||0)};
+  return{ativo:p.ativo!==false,marca:String(p.marca||""),ml:String(p.ml||""),antigo:Number(p.precoAntigo)||0,notas:p.notas||{},nome:String(p.nome||"").trim(),preco:Number(String(p.preco).replace(",","."))||0,categoria:String(p.categoria||"").toLowerCase().trim(),imagem:String(p.imagem||""),descricao:String(p.descricao||""),badge:String(p.badge||""),variacoes:v,atacado:Number(p.precoAtacado)>0?Number(p.precoAtacado):0,id:String(p.id||""),estoque:(p.estoque===null||p.estoque===undefined||p.estoque==="")?null:Math.max(0,Math.floor(Number(p.estoque))||0)};
 }
 async function carregarProdutos(){
   let data=null;
@@ -380,21 +381,21 @@ const bc=b=>{b=norm(b);return b.includes("novidade")?"b-n":b.includes("promo")?"
 const EST_BAIXO=5;
 const estInfo=p=>{if(p.estoque==null)return null;if(p.estoque<=0)return{k:"zero",i:"fa-ban",t:"Esgotado"};if(p.estoque<=EST_BAIXO)return{k:"low",i:"fa-hourglass-half",t:p.estoque===1?"Última unidade":`Últimas ${p.estoque} unidades`};return{k:"ok",i:"fa-box-open",t:`${p.estoque} em estoque`}};
 const estHtml=p=>{const e=estInfo(p);return e?`<span class="est ${e.k}"><i class="fa-solid ${e.i}"></i>${e.t}</span>`:""};
-const card=(p,i)=>`<article class="pc${p.estoque===0?" sold":""}"><button class="pi" data-open="${i}" aria-label="Ver detalhes de ${esc(p.nome)}">${p.badge?`<span class="bd ${bc(p.badge)}">${esc(p.badge)}</span>`:""}<img src="${esc(p.imagem)}" alt="${esc(p.nome)}" loading="lazy" onerror="this.onerror=null;this.src=PH"></button><div class="pb"><small class="pd">${esc([p.marca,p.ml].filter(Boolean).join(" · "))}</small><h3 data-open="${i}">${esc(p.nome)}</h3><p class="pd">${esc(p.descricao)}</p><div class="pr"><strong>${p.antigo>p.preco?`<s style="font:400 .85rem Nunito;color:var(--g)">${R(p.antigo)}</s> `:""}${R(p.preco)}</strong></div>${estHtml(p)?`<div class="es">${estHtml(p)}</div>`:""}<div class="pa"><button class="b2" data-open="${i}">Detalhes</button>${p.estoque===0?`<button class="b1" disabled><i class="fas fa-ban"></i> Esgotado</button>`:`<button class="b1" data-add="${i}"><i class="fas fa-bag-shopping"></i> Adicionar</button>`}</div></div></article>`;
+const card=(p,i)=>`<article class="pc${p.estoque===0?" sold":""}"><button class="pi" data-open="${i}" aria-label="Ver detalhes de ${esc(p.nome)}">${p.badge?`<span class="bd ${bc(p.badge)}">${esc(p.badge)}</span>`:""}<img src="${esc(p.imagem)}" alt="${esc(p.nome)}" loading="lazy" onerror="this.onerror=null;this.src=PH"></button><div class="pb"><small class="pd">${esc([p.marca,p.ml].filter(Boolean).join(" · "))}</small><h3 data-open="${i}">${esc(p.nome)}</h3><p class="pd">${esc(p.descricao)}</p><div class="pr"><strong>${p.antigo>p.preco?`<s style="font:400 .85rem Nunito;color:var(--g)">${R(p.antigo)}</s> `:""}${R(p.preco)}</strong></div>${(estHtml(p)||atacHtml(p))?`<div class="es">${atacHtml(p)}${estHtml(p)}</div>`:""}<div class="pa"><button class="b2" data-open="${i}">Detalhes</button>${p.estoque===0?`<button class="b1" disabled><i class="fas fa-ban"></i> Esgotado</button>`:`<button class="b1" data-add="${i}"><i class="fas fa-bag-shopping"></i> Adicionar</button>`}</div></div></article>`;
 
 /* ===== RENDER ===== */
 function listaCats(){const f=Object.keys(CATS).filter(c=>produtos.some(p=>p.categoria===c));produtos.forEach(p=>{if(p.categoria&&!f.includes(p.categoria))f.push(p.categoria)});return f}
 function renderTudo(){
   const cs=listaCats();
   $("cats").innerHTML=cs.map(c=>`<button class="cat" data-cat="${esc(c)}"><i class="fas ${catIcone(c)}"></i><b>${esc(catNome(c))}</b><small>${produtos.filter(p=>p.categoria===c).length} produtos</small></button>`).join("");
-  $("filtroContainer").innerHTML=`<button data-cat="todos">Todos</button>`+cs.map(c=>`<button data-cat="${esc(c)}">${esc(catNome(c))}</button>`).join("");
+  $("filtroContainer").innerHTML=`<button data-cat="todos">Todos</button>`+atacBtn()+cs.map(c=>`<button data-cat="${esc(c)}">${esc(catNome(c))}</button>`).join("");
   $("fcats").innerHTML=cs.map(c=>`<a href="#catalogo-sec" data-cat="${esc(c)}">${esc(catNome(c))}</a>`).join("");
   const vit=[["Promoções","Preços especiais por tempo limitado",b=>b.includes("promo")],["Novidades","Acabou de chegar",b=>b.includes("novidade")],["Lançamentos","Coleções novas",b=>b.includes("lancamento")]];
   $("vitrines").innerHTML=vit.map(([t,s,f])=>{const l=produtos.map((p,i)=>[p,i]).filter(([p])=>p.badge&&f(norm(p.badge)));return l.length?`<section class="sec"><div class="sh"><div><h2>${t}</h2><p>${s}</p></div></div><div class="car">${l.map(([p,i])=>card(p,i)).join("")}</div></section>`:""}).join("");
   renderCatalogo();
 }
 function filtrados(){
-  let l=produtos.map((p,i)=>[p,i]).filter(([p])=>(cat==="todos"||p.categoria===cat)&&(!q||norm(p.nome+" "+p.marca+" "+p.descricao+" "+catNome(p.categoria)).includes(q)));
+  let l=produtos.map((p,i)=>[p,i]).filter(([p])=>(cat==="todos"||(cat==="__atacado"?p.atacado>0&&atacOk():p.categoria===cat))&&(!q||norm(p.nome+" "+p.marca+" "+p.descricao+" "+catNome(p.categoria)).includes(q)));
   if(ordem==="menor")l.sort((a,b)=>a[0].preco-b[0].preco);
   if(ordem==="maior")l.sort((a,b)=>b[0].preco-a[0].preco);
   if(ordem==="az")l.sort((a,b)=>a[0].nome.localeCompare(b[0].nome,"pt-BR"));
@@ -433,7 +434,7 @@ function abrirProduto(i,push=true){
   const im=$("modalImg");im.src=p.imagem;im.alt=p.nome;im.onerror=()=>{im.onerror=null;im.src=PH};
   const b=$("modalBadge");b.textContent=p.badge;b.className="bd "+bc(p.badge);b.style.display=p.badge?"":"none";
   $("varWrap").hidden=!p.variacoes.length;$("variacao").innerHTML=p.variacoes.map(v=>`<option>${esc(v.nome)}${v.preco!=null&&!isNaN(v.preco)?" — "+R(v.preco):""}</option>`).join("");
-  $("obs").value="";rastrear("view_item",{currency:"BRL",value:p.preco,items:[{item_id:p.id,item_name:p.nome,price:p.preco}]});$("modalEst").innerHTML=estHtml(p);{const so=p.estoque===0,bt=$("btnAddModal");bt.disabled=so;bt.innerHTML=so?'<i class="fas fa-ban"></i> Esgotado':'<i class="fas fa-bag-shopping"></i> Adicionar à sacolinha';$("wppSolo").style.display=so?"none":""}
+  $("obs").value="";rastrear("view_item",{currency:"BRL",value:p.preco,items:[{item_id:p.id,item_name:p.nome,price:p.preco}]});$("modalEst").innerHTML=atacHtml(p)+estHtml(p);{const so=p.estoque===0,bt=$("btnAddModal");bt.disabled=so;bt.innerHTML=so?'<i class="fas fa-ban"></i> Esgotado':'<i class="fas fa-bag-shopping"></i> Adicionar à sacolinha';$("wppSolo").style.display=so?"none":""}
   {const n=p.notas;$("viewers").textContent=[n.topo&&"Topo: "+n.topo,n.coracao&&"Coração: "+n.coracao,n.fundo&&"Fundo: "+n.fundo].filter(Boolean).join(" · ")}
   const rel=produtos.map((x,k)=>[x,k]).filter(([x,k])=>k!==i&&x.categoria===p.categoria).slice(0,6);
   $("rel").innerHTML=rel.length?`<h3>Veja também</h3><div class="car">${rel.map(([x,k])=>card(x,k)).join("")}</div>`:"";
@@ -483,9 +484,21 @@ const cupomUsado=()=>{try{return localStorage.getItem("cl_cupom_usado")==="1"}ca
 const qtdTotal=()=>carrinho.reduce((t,i)=>t+(+i.qtd||0),0);
 const descQtdOk=()=>{const c=LOJA.descQtd;return !!(c&&c.ativo&&+c.min>=2&&+c.percent>0)};
 const descontoQtd=sub=>descQtdOk()&&qtdTotal()>=+LOJA.descQtd.min?Math.max(0,Math.min(Math.round(sub*(+LOJA.descQtd.percent))/100,sub-1)):0;
-function calcDesc(total){const dq=descontoQtd(total),dc=descontoCupom(total),tipo=dc>dq?"cupom":dq>0?"qtd":"",desc=Math.max(dc,dq);return{dq,dc,tipo,desc,net:Math.round((total-desc)*100)/100}}
-function qtdDicaUI(){const el=$("qtdDica");if(!descQtdOk()||!carrinho.length){el.style.display="none";return}const c=LOJA.descQtd,f=+c.min-qtdTotal();el.style.display="block";el.textContent=f>0?`🎁 Adicione mais ${f} produto${f>1?"s":""} e ganhe ${c.percent}% de desconto`:`✅ Desconto de ${c.percent}% aplicado!`}
-function faixaTopo(){const t=(LOJA.promoTexto||"").trim();$("promo").textContent=t||(descQtdOk()?`🎁 Leve ${LOJA.descQtd.min} ou mais e ganhe ${LOJA.descQtd.percent}% OFF`:"🛍️ Peça agora pelo WhatsApp")}
+const atacOk=()=>{const c=LOJA.atacado;return !!(c&&c.ativo&&+c.min>=2)};
+function atacPreco(i){const p=produtos.find(x=>x.id&&x.id===i.pid);if(!p||!(p.atacado>0)||!(p.atacado<p.preco))return i.preco;return Math.round(i.preco*p.atacado/p.preco*100)/100}
+const descontoAtacado=sub=>atacOk()&&qtdTotal()>=+LOJA.atacado.min?Math.max(0,Math.min(Math.round((sub-carrinho.reduce((t,i)=>t+atacPreco(i)*i.qtd,0))*100)/100,sub-1)):0;
+const rotDesc=t=>t==="cupom"?"Cupom "+cupomAplicado.codigo:t==="atacado"?"Preço de atacado ("+LOJA.atacado.min+"+ peças)":"Desconto "+LOJA.descQtd.min+"+ produtos ("+LOJA.descQtd.percent+"%)";
+function calcDesc(total){const dq=descontoQtd(total),dc=descontoCupom(total),da=descontoAtacado(total),desc=Math.max(dq,dc,da),tipo=da>Math.max(dq,dc)?"atacado":dc>dq?"cupom":dq>0?"qtd":"";return{dq,dc,da,tipo,desc,net:Math.round((total-desc)*100)/100}}
+function qtdDicaUI(){const el=$("qtdDica");if(!carrinho.length){el.style.display="none";return}
+  const n=qtdTotal(),T=[];
+  if(descQtdOk())T.push({m:+LOJA.descQtd.min,e:"🎁",t:`ganhe ${LOJA.descQtd.percent}% de desconto`,ok:`✅ Desconto de ${LOJA.descQtd.percent}% aplicado!`});
+  if(atacOk()&&produtos.some(p=>p.atacado>0&&p.atacado<p.preco))T.push({m:+LOJA.atacado.min,e:"🏷️",t:"ganhe preço de atacado",ok:"✅ Preço de atacado aplicado!",at:1});
+  if(!T.length){el.style.display="none";return}
+  const nx=T.filter(x=>x.m>n).sort((a,b)=>a.m-b.m)[0],ap=calcDesc(carrinho.reduce((t,i)=>t+i.preco*i.qtd,0)).tipo;el.style.display="block";
+  if(nx){const f=nx.m-n;el.textContent=`${nx.e} Adicione mais ${f} produto${f>1?"s":""} e ${nx.t}`}else el.textContent=(ap==="atacado"&&T.find(x=>x.at)||T[0]).ok}
+const atacHtml=p=>p.atacado>0&&p.atacado<p.preco&&atacOk()?`<span class="est at"><i class="fa-solid fa-tags"></i>Atacado ${R(p.atacado)} · ${LOJA.atacado.min}+ peças</span>`:"";
+const atacBtn=()=>atacOk()&&produtos.some(p=>p.atacado>0&&p.atacado<p.preco)?'<button data-cat="__atacado">🏷️ Atacado</button>':"";
+function faixaTopo(){const t=(LOJA.promoTexto||"").trim();$("promo").textContent=t||(descQtdOk()?`🎁 Leve ${LOJA.descQtd.min} ou mais e ganhe ${LOJA.descQtd.percent}% OFF`:atacOk()?`🏷️ Atacado a partir de ${LOJA.atacado.min} peças`:"🛍️ Peça agora pelo WhatsApp")}
 function descontoCupom(sub){if(!cupomAplicado)return 0;const c=cupomAplicado;let d=c.tipo==="valor"?+c.valor:sub*(+c.valor)/100;d=Math.min(d,Math.max(0,sub-1));return Math.max(0,Math.round(d*100)/100)}
 function cupomMsg(t,k,rem){const m=$("cupomMsg");m.className=k||"";m.innerHTML=esc(t)+(rem?' <a onclick="removerCupom()">remover</a>':"")}
 function aplicarCupom(){
@@ -510,8 +523,8 @@ function renderCarrinho(){
   if(cupomAplicado&&(!cupomOk()||total<(+cupomAplicado.minimo||0)))cupomAplicado=null;
   const DD=calcDesc(total),desc=DD.desc,net=DD.net,tipo=DD.tipo;
   $("cupomBox").style.display=cupomOk()&&!cupomUsado()&&carrinho.length?"block":"none";
-  if(cupomAplicado){tipo==="cupom"?cupomMsg(`Cupom ${cupomAplicado.codigo} aplicado: −${R(DD.dc)}`,"ok",true):cupomMsg("O desconto por quantidade já é maior. Cupons não acumulam.","er",true)}else if($("cupomMsg").className==="ok")cupomMsg("","");qtdDicaUI();
-  $("totalCarrinho").innerHTML=desc>0?`Subtotal: ${R(total)}<br>${tipo==="cupom"?"Cupom "+esc(cupomAplicado.codigo):"Desconto "+LOJA.descQtd.min+"+ produtos ("+LOJA.descQtd.percent+"%)"}: −${R(desc)}<br>Total: ${R(net)}`:`Total: ${R(total)}`;window._tot=net;$("pixBox").style.display="none";$("btnPix").style.display=LOJA.pixChave&&net>0?"flex":"none";
+  if(cupomAplicado){tipo==="cupom"?cupomMsg(`Cupom ${cupomAplicado.codigo} aplicado: −${R(DD.dc)}`,"ok",true):cupomMsg(`O ${tipo==="atacado"?"preço de atacado":"desconto por quantidade"} já é maior. Cupons não acumulam.`,"er",true)}else if($("cupomMsg").className==="ok")cupomMsg("","");qtdDicaUI();
+  $("totalCarrinho").innerHTML=desc>0?`Subtotal: ${R(total)}<br>${esc(rotDesc(tipo))}: −${R(desc)}<br>Total: ${R(net)}`:`Total: ${R(total)}`;window._tot=net;$("pixBox").style.display="none";$("btnPix").style.display=LOJA.pixChave&&net>0?"flex":"none";
 }
 function aumentarQtd(i){const it=carrinho[i],pr=produtos.find(x=>x.id&&x.id===it.pid);if(pr&&pr.estoque!=null&&carrinho.filter(x=>x.pid===it.pid).reduce((t,x)=>t+x.qtd,0)>=pr.estoque){toast("Só temos "+pr.estoque+" unidade(s) em estoque");return}carrinho[i].qtd++;renderCarrinho();atualizarCarrinhoUI()}
 function diminuirQtd(i){carrinho[i].qtd>1?carrinho[i].qtd--:carrinho.splice(i,1);renderCarrinho();atualizarCarrinhoUI()}
@@ -527,8 +540,8 @@ function finalizarCarrinho(){
   let total=0,lista="";const cod=novoCodigo();
   carrinho.forEach(p=>{const s=p.preco*p.qtd;total+=s;lista+=`${p.nome} x${p.qtd} - ${R(s)}${p.obs?" (Obs: "+p.obs+")":""}\n`});
   const DD=calcDesc(total),desc=DD.desc,net=DD.net,tipo=DD.tipo;
-  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Pedido:*\n${lista}\n${desc>0?`💰 *Subtotal:* ${R(total)}\n🎟️ *${tipo==="cupom"?"Cupom "+cupomAplicado.codigo:"Desconto "+LOJA.descQtd.min+"+ produtos ("+LOJA.descQtd.percent+"%)"}:* −${R(desc)}\n`:""}💰 *Total:* ${R(net)}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
-  rastrear("begin_checkout",{currency:"BRL",value:net,items:carrinho.map(i=>({item_id:i.pid||"",item_name:i.nome,price:i.preco,quantity:i.qtd}))});registrarPedido(carrinho,net,cidade,cod,desc>0?{cupom:tipo==="cupom"?cupomAplicado.codigo:`AUTO ${LOJA.descQtd.min}+ PRODUTOS ${LOJA.descQtd.percent}%`,desconto:desc}:null);if(tipo==="cupom"){try{localStorage.setItem("cl_cupom_usado","1")}catch(e){}}
+  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Pedido:*\n${lista}\n${desc>0?`💰 *Subtotal:* ${R(total)}\n🎟️ *${rotDesc(tipo)}:* −${R(desc)}\n`:""}💰 *Total:* ${R(net)}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
+  rastrear("begin_checkout",{currency:"BRL",value:net,items:carrinho.map(i=>({item_id:i.pid||"",item_name:i.nome,price:i.preco,quantity:i.qtd}))});registrarPedido(carrinho,net,cidade,cod,desc>0?{cupom:tipo==="cupom"?cupomAplicado.codigo:tipo==="atacado"?`AUTO ATACADO ${LOJA.atacado.min}+ PEÇAS`:`AUTO ${LOJA.descQtd.min}+ PRODUTOS ${LOJA.descQtd.percent}%`,desconto:desc}:null);if(tipo==="cupom"){try{localStorage.setItem("cl_cupom_usado","1")}catch(e){}}
   let t=5;const iv=setInterval(()=>{
     ce.innerText=`🚀 Enviando seu pedido (${t}s)`;t--;
     if(t<0){clearInterval(iv);carrinho=[];cupomAplicado=null;atualizarCarrinhoUI();renderCarrinho();["nomeCart","cidadeCart","enderecoCart"].forEach(k=>$(k).value="");ce.style.display="none";btn.style.display="flex";fecharCarrinho();location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`}
@@ -619,7 +632,7 @@ async function carregarConfig(){
     if(LOJA.logo){const a=document.querySelector("a.logo");a.innerHTML=`<img src="${LOJA.logo}" alt="${esc(CONFIG.nomeLoja)}" style="height:48px;width:auto;display:block">`;a.style.cssText="display:flex;align-items:center"}
     if(LOJA.whatsapp){const d=String(LOJA.whatsapp);TELEFONE=d;document.querySelectorAll("[data-wa]").forEach(a=>a.href=`https://wa.me/${d}`);document.querySelectorAll('a[href^="tel:"]').forEach(a=>{a.href="tel:+"+d;if(!a.querySelector("i")&&d.length>=12)a.textContent=`(${d.slice(2,4)}) ${d.slice(4,-4)}-${d.slice(-4)}`})}
     if(LOJA.instagram)document.querySelectorAll('a[href*="instagram.com"]').forEach(a=>{a.href="https://instagram.com/"+LOJA.instagram;if(!a.querySelector("i"))a.textContent="@"+LOJA.instagram});
-    ajustaPad();depoAvaliacao();faixaTopo();iniciarGA();
+    ajustaPad();depoAvaliacao();faixaTopo();iniciarGA();if(typeof render==="function"&&produtos.length)render();
     if(typeof renderCarrinho==="function")renderCarrinho();
   }catch(e){}
 }

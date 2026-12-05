@@ -198,6 +198,9 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
           <div class="hint" style="margin-top:6px">Ligado automaticamente quando você entra no painel. Em outro aparelho, abra o site com <b>?dono=1</b> no final do endereço (e <b>?dono=0</b> para voltar a contar).</div></div>
         <div class="gr2" style="margin-top:14px"><div class="card"><h3>Faixa do topo do site</h3><div class="hint" style="margin-bottom:10px">Frase curta e forte. Vazio = automática: mostra o desconto por quantidade (se ativo) ou "Peça agora pelo WhatsApp".</div><div class="f"><label for="pmT">Texto da faixa</label><input id="pmT" maxlength="60" placeholder="🔥 Peça agora pelo WhatsApp"></div></div>
           <div class="card"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Desconto por quantidade</h3><label class="sw" style="margin:0"><input type="checkbox" id="dqA" aria-label="Ativar desconto por quantidade"><span></span></label></div><div class="hint" style="margin-bottom:10px">Aplicado automaticamente na sacolinha. Não acumula com o cupom: vale o maior desconto.</div><div class="g2"><div class="f"><label for="dqM">Mínimo de produtos</label><input id="dqM" inputmode="numeric" placeholder="5"></div><div class="f"><label for="dqP">Desconto (%)</label><input id="dqP" inputmode="decimal" placeholder="10"></div></div></div></div>
+        <div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Atacado</h3><label class="sw" style="margin:0"><input type="checkbox" id="atA" aria-label="Ativar atacado"><span></span></label></div>
+          <div class="hint" style="margin-bottom:10px">Os produtos que tiverem <b>Preço de atacado</b> passam a custar esse valor quando a sacolinha chega à quantidade mínima, com mistura livre de produtos. Não acumula com cupom nem com o desconto por quantidade: vale o maior desconto. Os preços de atacado ficam visíveis a todos os visitantes.</div>
+          <div class="f" style="max-width:260px"><label for="atM">Mínimo de peças na sacolinha</label><input id="atM" inputmode="numeric" placeholder="12"></div></div>
         <div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Cupom de primeira compra</h3><label class="sw" title="Ativar cupom" style="margin:0"><input type="checkbox" id="cpA" aria-label="Ativar cupom"><span></span></label></div>
           <div class="hint" style="margin-bottom:10px">Aparece na sacolinha. Vale uma vez por aparelho e fica registrado no pedido (código e desconto). Desativado, o campo some da loja.</div>
           <div class="g3"><div class="f"><label for="cpC">Código do cupom</label><input id="cpC" maxlength="20" placeholder="PRIMEIRA10" style="text-transform:uppercase"></div>
@@ -222,6 +225,7 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
     <div class="f"><label for="fp">Preço (R$)</label><input id="fp" inputmode="decimal" placeholder="129,90"></div>
     <div class="f"><label for="fa">Preço antigo</label><input id="fa" inputmode="decimal" placeholder="159,90"></div>
   </div>
+  <div class="f"><label for="fpa">Preço de atacado (R$), opcional</label><input id="fpa" inputmode="decimal" placeholder="Vazio = sem preço de atacado"><div class="hint">Vale quando a sacolinha atinge a quantidade mínima do atacado (Configurações).</div></div>
   <div class="f" style="background:var(--bg);border-radius:16px;padding:12px"><b>Custo e precificação</b> <span class="hint">(só você vê; não aparece na loja)</span>
     <div class="g3" style="margin-top:8px"><div class="f"><label for="fcu">Valor de compra (R$)</label><input id="fcu" inputmode="decimal" placeholder="45,00"></div>
       <div class="f"><label for="fmt">Método</label><select id="fmt"><option value="markup">Markup (% sobre o custo)</option><option value="margem">Margem (% sobre o preço)</option></select></div>
@@ -481,12 +485,12 @@ async function renomearEmLote(){
 /* ===== CUSTO E PRECIFICAÇÃO (coleção "custos": só o administrador lê; nunca vai para a vitrine) ===== */
 const pct1=n=>(Math.round(n*10)/10).toFixed(1).replace(".",",");
 function calcPreco(c,m,p){return m==="margem"?c/(1-p/100):c*(1+p/100)}
-function infoLucro(){const c=num($("fcu").value),pr=num($("fp").value);$("fcr").textContent=c>0&&pr>0?`Lucro: ${R(pr-c)} · Markup: ${pct1((pr/c-1)*100)}% · Margem: ${pct1((1-c/pr)*100)}%`:"Informe custo e preço para ver lucro e margem."}
+function infoLucro(){const c=num($("fcu").value),pr=num($("fp").value),pa=num($("fpa").value);$("fcr").textContent=(c>0&&pr>0?`Lucro: ${R(pr-c)} · Markup: ${pct1((pr/c-1)*100)}% · Margem: ${pct1((1-c/pr)*100)}%`:"Informe custo e preço para ver lucro e margem.")+(c>0&&pa>0?` | Atacado: lucro ${R(pa-c)} · margem ${pct1((1-c/pa)*100)}%${pa<c?" ⚠️ abaixo do custo":""}`:"")}
 function aplicarPreco(){const c=num($("fcu").value),p=num($("fpc").value),m=$("fmt").value;
   if(!(c>0))return toast("Informe o valor de compra",1);if(!(p>0))return toast("Informe o percentual",1);if(m==="margem"&&p>=100)return toast("A margem precisa ser menor que 100%",1);
   let v=Math.round(calcPreco(c,m,p)*100)/100;if($("farr").checked){let w=Math.floor(v)+.9;if(w<v)w+=1;v=Math.round(w*100)/100}
   $("fp").value=v.toFixed(2).replace(".",",");infoLucro()}
-$("fcu").addEventListener("input",infoLucro);$("fp").addEventListener("input",infoLucro);
+$("fcu").addEventListener("input",infoLucro);$("fpa").addEventListener("input",infoLucro);$("fp").addEventListener("input",infoLucro);
 async function salvarCusto(dc){const c=num($("fcu").value),pc=num($("fpc").value),had=!!custos[dc];
   try{if(c>0){const d={custo:c,metodo:$("fmt").value,pct:pc>0?pc:0};await db.collection("custos").doc(dc).set(d);custos[dc]=d}else if(had){await db.collection("custos").doc(dc).delete();delete custos[dc]}return true}
   catch(e){toast("Produto salvo, mas o custo NÃO foi salvo: publique as regras atualizadas do Firestore.",1);return false}}
@@ -520,7 +524,7 @@ function rProds(){
   const q=norm($("bp").value),c=$("fcat").value,s=$("fst").value;
   const l=prods.map((p,i)=>[p,i]).filter(([p])=>(!q||norm(p.nome+" "+p.marca).includes(q))&&(!c||p.categoria===c)&&(s===""||(s==="a"?p.ativo!==false:s==="o"?p.ativo===false:s==="e"?(p.estoque!=null&&p.estoque<=EB):s==="c"?!custos[p._doc]:!p.imagem)));
   $("pc").textContent=`${l.length} de ${prods.length} produtos`;
-  $("lp").innerHTML=l.length?l.map(([p,i])=>`<div class="pr"><img src="${p.imagem||""}" alt="" onerror="this.style.visibility='hidden'"><div class="i2"><b>${esc(p.nome)}</b><small>${esc([p.marca,catN(p.categoria),R(p.preco)].filter(Boolean).join(" · "))}</small></div>${!p.imagem?'<span class="tag e">Sem imagem</span>':""}${estTag(p)}${margemTag(p)}${p.badge?`<span class="tag g">${esc(p.badge)}</span>`:""}<label class="sw" title="Visível no site"><input type="checkbox" ${p.ativo!==false?"checked":""} onchange="toggleAtivo(${i},this)" aria-label="Ativar ${esc(p.nome)}"><span></span></label><button class="btn o s" onclick="editar(${i})">Editar</button></div>`).join(""):`<div class="card" style="text-align:center;color:var(--g)">Nenhum produto encontrado.</div>`;
+  $("lp").innerHTML=l.length?l.map(([p,i])=>`<div class="pr"><img src="${p.imagem||""}" alt="" onerror="this.style.visibility='hidden'"><div class="i2"><b>${esc(p.nome)}</b><small>${esc([p.marca,catN(p.categoria),R(p.preco)].filter(Boolean).join(" · "))}</small></div>${!p.imagem?'<span class="tag e">Sem imagem</span>':""}${estTag(p)}${margemTag(p)}${p.precoAtacado>0?`<span class="tag">Atacado ${R(p.precoAtacado)}</span>`:""}${p.badge?`<span class="tag g">${esc(p.badge)}</span>`:""}<label class="sw" title="Visível no site"><input type="checkbox" ${p.ativo!==false?"checked":""} onchange="toggleAtivo(${i},this)" aria-label="Ativar ${esc(p.nome)}"><span></span></label><button class="btn o s" onclick="editar(${i})">Editar</button></div>`).join(""):`<div class="card" style="text-align:center;color:var(--g)">Nenhum produto encontrado.</div>`;
 }
 ["bp","fcat","fst"].forEach(i=>$(i).addEventListener("input",rProds));
 async function toggleAtivo(i,el){const p=prods[i];
@@ -530,7 +534,7 @@ function editar(i){
   edit=i;const p=i>=0?prods[i]:{categoria:allCats()[0],ativo:true,notas:{}};fillCats();
   $("mt").textContent=i>=0?"Editar produto":"Novo produto";$("fn").value=p.nome||"";$("fm").value=p.marca||"";$("fc").value=p.categoria||allCats()[0];
   $("fp").value=p.preco?String(p.preco).replace(".",","):"";$("fa").value=p.precoAntigo?String(p.precoAntigo).replace(".",","):"";
-  $("fv").value=p.ml||"";$("fe").value=p.estoque==null?"":p.estoque;{const cu=custos[p._doc]||{};$("fcu").value=cu.custo?String(cu.custo).replace(".",","):"";$("fmt").value=cu.metodo||"markup";$("fpc").value=cu.pct?String(cu.pct).replace(".",","):"";$("farr").checked=false;infoLucro()}$("fb").value=p.badge||"";$("fat").value=p.ativo===false?"0":"1";
+  $("fv").value=p.ml||"";$("fe").value=p.estoque==null?"":p.estoque;$("fpa").value=p.precoAtacado?String(p.precoAtacado).replace(".",","):"";{const cu=custos[p._doc]||{};$("fcu").value=cu.custo?String(cu.custo).replace(".",","):"";$("fmt").value=cu.metodo||"markup";$("fpc").value=cu.pct?String(cu.pct).replace(".",","):"";$("farr").checked=false;infoLucro()}$("fb").value=p.badge||"";$("fat").value=p.ativo===false?"0":"1";
   $("nt").value=p.notas?.topo||"";$("nc").value=p.notas?.coracao||"";$("nf").value=p.notas?.fundo||"";
   $("fd").value=p.descricao||"";$("fx").value=(p.variacoes||[]).map(v=>`${v.nome}=${String(v.preco).replace(".",",")}`).join("\n");
   selImg(p.imagem||"",p.imagemId);$("bx").style.display=i>=0?"":"none";$("mP").style.display="flex";
@@ -539,9 +543,10 @@ async function salvarProd(){
   const nome=$("fn").value.trim(),preco=num($("fp").value);
   if(!nome)return toast("Informe o nome do perfume",1);if(!preco)return toast("Informe o preço",1);
   const fe=$("fe").value.trim();if(fe!==""&&!/^\d+$/.test(fe))return toast("Estoque: informe só números inteiros",1);
+  const pa=num($("fpa").value);if($("fpa").value.trim()!==""&&!(pa>0&&pa<preco))return toast("Preço de atacado: informe um valor maior que zero e menor que o preço de varejo",1);
   const variacoes=$("fx").value.split("\n").map(l=>l.split("=")).filter(a=>a[0].trim()&&a[1]).map(a=>({nome:a[0].trim(),preco:num(a[1])}));
   const ant=edit>=0?prods[edit]:null;let id=ant?.id||slug(nome)||"p";if(!ant&&prods.some(p=>p._doc===id))id+="-"+Date.now().toString(36);
-  const p={id,ordem:ant?.ordem??-Date.now(),nome,marca:$("fm").value.trim(),categoria:$("fc").value,preco,precoAntigo:num($("fa").value)||0,ml:$("fv").value.trim(),badge:$("fb").value,ativo:$("fat").value==="1",estoque:fe===""?null:parseInt(fe,10),imagem:imgSel,imagemId:imgId,notas:{topo:$("nt").value.trim(),coracao:$("nc").value.trim(),fundo:$("nf").value.trim()},descricao:$("fd").value.trim(),variacoes};
+  const p={id,ordem:ant?.ordem??-Date.now(),nome,marca:$("fm").value.trim(),categoria:$("fc").value,preco,precoAntigo:num($("fa").value)||0,ml:$("fv").value.trim(),badge:$("fb").value,ativo:$("fat").value==="1",estoque:fe===""?null:parseInt(fe,10),precoAtacado:$("fpa").value.trim()===""?null:pa,imagem:imgSel,imagemId:imgId,notas:{topo:$("nt").value.trim(),coracao:$("nc").value.trim(),fundo:$("nf").value.trim()},descricao:$("fd").value.trim(),variacoes};
   if(!ant||keyN(ant.nome)!==keyN(nome)){const nm=prods.filter(q=>q!==ant&&nomeSim(q.nome,nome));if(nm.length&&!confirm("Atenção: já existe produto com nome parecido: "+nm.slice(0,3).map(q=>q.nome).join(", ")+".\n\nSalvar mesmo assim?"))return}
   $("bs").disabled=true;$("bs").textContent="Salvando…";
   try{const dc=ant?._doc||id;await db.collection("produtos").doc(dc).set(p,{merge:true});const okc=await salvarCusto(dc);const n={...(ant||{}),...p,_doc:dc};edit>=0?prods[edit]=n:prods.unshift(n);prods.sort(ord);
@@ -621,7 +626,7 @@ function logoComprimir(src,max){return new Promise((ok,no)=>{const im=new Image(
     c.getContext("2d").drawImage(im,0,0,c.width,c.height);let d=c.toDataURL("image/webp",.9);if(!d.startsWith("data:image/webp"))d=c.toDataURL("image/png");ok(d)};
   im.onerror=()=>no(new Error("Não foi possível ler a imagem"));im.src=src})}
 function mostrarLogo(){$("lgp").src=logoNovo;$("lgp").style.display=logoNovo?"block":"none";$("lgv").textContent=logoNovo?"":"Sem logo: o site mostra o nome da loja em texto."}
-function rConfig(){logoNovo=cfg.logo||"";mostrarLogo();$("ct1").value=cfg.whatsapp||"";$("ct2").value=cfg.instagram||"";$("px1").value=cfg.pixChave||"";$("px2").value=cfg.pixNome||"";$("px3").value=cfg.pixCidade||"";const cp=cfg.cupom||{},dq=cfg.descQtd||{};$("gaI").value=cfg.gaId||"";try{$("gaD").checked=localStorage.getItem("cl_dono")==="1"}catch(e){}$("dqA").checked=!!dq.ativo;$("dqM").value=dq.min||"";$("dqP").value=dq.percent?String(dq.percent).replace(".",","):"";$("pmT").value=cfg.promoTexto||"";$("cpA").checked=!!cp.ativo;$("cpC").value=cp.codigo||"";$("cpT").value=cp.tipo||"percentual";$("cpV").value=cp.valor?String(cp.valor).replace(".",","):"";$("cpM").value=cp.minimo?String(cp.minimo).replace(".",","):""}
+function rConfig(){logoNovo=cfg.logo||"";mostrarLogo();$("ct1").value=cfg.whatsapp||"";$("ct2").value=cfg.instagram||"";$("px1").value=cfg.pixChave||"";$("px2").value=cfg.pixNome||"";$("px3").value=cfg.pixCidade||"";const cp=cfg.cupom||{},dq=cfg.descQtd||{},at=cfg.atacado||{};$("atA").checked=!!at.ativo;$("atM").value=at.min||"";$("gaI").value=cfg.gaId||"";try{$("gaD").checked=localStorage.getItem("cl_dono")==="1"}catch(e){}$("dqA").checked=!!dq.ativo;$("dqM").value=dq.min||"";$("dqP").value=dq.percent?String(dq.percent).replace(".",","):"";$("pmT").value=cfg.promoTexto||"";$("cpA").checked=!!cp.ativo;$("cpC").value=cp.codigo||"";$("cpT").value=cp.tipo||"percentual";$("cpV").value=cp.valor?String(cp.valor).replace(".",","):"";$("cpM").value=cp.minimo?String(cp.minimo).replace(".",","):""}
 $("lgf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{logoNovo=await logoComprimir(await lerArq(f),520);mostrarLogo();toast("Logo pronta. Toque em Salvar para publicar.")}catch(er){toast(msg(er),1)}e.target.value=""};
 function remLogo(){logoNovo="";mostrarLogo()}
@@ -633,6 +638,8 @@ async function salvarLoja(){
   if($("cpA").checked){if(!/^[A-Z0-9]{3,20}$/.test(cc))return toast("Cupom: use de 3 a 20 letras ou números no código",1);if(!(cv>0))return toast("Cupom: informe o valor do desconto",1);if($("cpT").value==="percentual"&&cv>90)return toast("Cupom: o percentual máximo é 90%",1)}
   const ga=$("gaI").value.trim().toUpperCase();if(ga&&!/^(G|GTM)-[A-Z0-9]{4,14}$/.test(ga))return toast("Google Analytics: o ID deve começar com G- ou GTM- (ex.: G-ABC123XYZ)",1);
   d.gaId=ga;try{localStorage.setItem("cl_dono",$("gaD").checked?"1":"0")}catch(e){}
+  const am=parseInt($("atM").value,10);if($("atA").checked&&!(am>=2&&am<=500))return toast("Atacado: informe a quantidade mínima de peças (de 2 a 500)",1);
+  d.atacado={ativo:$("atA").checked,min:am>=2?am:12};
   const dm=parseInt($("dqM").value,10),dp=num($("dqP").value);
   if($("dqA").checked){if(!(dm>=2&&dm<=50))return toast("Desconto por quantidade: mínimo de 2 a 50 produtos",1);if(!(dp>0&&dp<=90))return toast("Desconto por quantidade: percentual de 1 a 90",1)}
   d.descQtd={ativo:$("dqA").checked,min:dm>=2?dm:5,percent:dp>0?dp:10};d.promoTexto=$("pmT").value.trim().slice(0,60);
