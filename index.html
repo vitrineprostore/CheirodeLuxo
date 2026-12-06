@@ -395,7 +395,7 @@ function renderTudo(){
   renderCatalogo();
 }
 function filtrados(){
-  let l=produtos.map((p,i)=>[p,i]).filter(([p])=>(cat==="todos"||(cat==="__atacado"?p.atacado>0&&atacOk():p.categoria===cat))&&(!q||norm(p.nome+" "+p.marca+" "+p.descricao+" "+catNome(p.categoria)).includes(q)));
+  let l=produtos.map((p,i)=>[p,i]).filter(([p])=>(cat==="todos"||(cat==="__atacado"?atacVal(p)>0&&atacOk():p.categoria===cat))&&(!q||norm(p.nome+" "+p.marca+" "+p.descricao+" "+catNome(p.categoria)).includes(q)));
   if(ordem==="menor")l.sort((a,b)=>a[0].preco-b[0].preco);
   if(ordem==="maior")l.sort((a,b)=>b[0].preco-a[0].preco);
   if(ordem==="az")l.sort((a,b)=>a[0].nome.localeCompare(b[0].nome,"pt-BR"));
@@ -485,19 +485,20 @@ const qtdTotal=()=>carrinho.reduce((t,i)=>t+(+i.qtd||0),0);
 const descQtdOk=()=>{const c=LOJA.descQtd;return !!(c&&c.ativo&&+c.min>=2&&+c.percent>0)};
 const descontoQtd=sub=>descQtdOk()&&qtdTotal()>=+LOJA.descQtd.min?Math.max(0,Math.min(Math.round(sub*(+LOJA.descQtd.percent))/100,sub-1)):0;
 const atacOk=()=>{const c=LOJA.atacado;return !!(c&&c.ativo&&+c.min>=2)};
-function atacPreco(i){const p=produtos.find(x=>x.id&&x.id===i.pid);if(!p||!(p.atacado>0)||!(p.atacado<p.preco))return i.preco;return Math.round(i.preco*p.atacado/p.preco*100)/100}
+function atacVal(p){let a=p.atacado>0?p.atacado:0;if(!a){const m=LOJA.atacadoCats||{},k=Object.keys(m).find(x=>norm(x)===norm(p.categoria)),q=k?m[k]:null;if(q&&+q.valor>0&&(q.tipo!=="percentual"||+q.valor<100))a=q.tipo==="percentual"?Math.round(p.preco*(1-(+q.valor)/100)*100)/100:+q.valor}return a>0&&a<p.preco?a:0}
+function atacPreco(i){const p=produtos.find(x=>x.id&&x.id===i.pid),a=p?atacVal(p):0;if(!p||!(a>0))return i.preco;return Math.round(i.preco*a/p.preco*100)/100}
 const descontoAtacado=sub=>atacOk()&&qtdTotal()>=+LOJA.atacado.min?Math.max(0,Math.min(Math.round((sub-carrinho.reduce((t,i)=>t+atacPreco(i)*i.qtd,0))*100)/100,sub-1)):0;
 const rotDesc=t=>t==="cupom"?"Cupom "+cupomAplicado.codigo:t==="atacado"?"Preço de atacado ("+LOJA.atacado.min+"+ peças)":"Desconto "+LOJA.descQtd.min+"+ produtos ("+LOJA.descQtd.percent+"%)";
 function calcDesc(total){const dq=descontoQtd(total),dc=descontoCupom(total),da=descontoAtacado(total),desc=Math.max(dq,dc,da),tipo=da>Math.max(dq,dc)?"atacado":dc>dq?"cupom":dq>0?"qtd":"";return{dq,dc,da,tipo,desc,net:Math.round((total-desc)*100)/100}}
 function qtdDicaUI(){const el=$("qtdDica");if(!carrinho.length){el.style.display="none";return}
   const n=qtdTotal(),T=[];
   if(descQtdOk())T.push({m:+LOJA.descQtd.min,e:"🎁",t:`ganhe ${LOJA.descQtd.percent}% de desconto`,ok:`✅ Desconto de ${LOJA.descQtd.percent}% aplicado!`});
-  if(atacOk()&&produtos.some(p=>p.atacado>0&&p.atacado<p.preco))T.push({m:+LOJA.atacado.min,e:"🏷️",t:"ganhe preço de atacado",ok:"✅ Preço de atacado aplicado!",at:1});
+  if(atacOk()&&produtos.some(p=>atacVal(p)>0))T.push({m:+LOJA.atacado.min,e:"🏷️",t:"ganhe preço de atacado",ok:"✅ Preço de atacado aplicado!",at:1});
   if(!T.length){el.style.display="none";return}
   const nx=T.filter(x=>x.m>n).sort((a,b)=>a.m-b.m)[0],ap=calcDesc(carrinho.reduce((t,i)=>t+i.preco*i.qtd,0)).tipo;el.style.display="block";
   if(nx){const f=nx.m-n;el.textContent=`${nx.e} Adicione mais ${f} produto${f>1?"s":""} e ${nx.t}`}else el.textContent=(ap==="atacado"&&T.find(x=>x.at)||T[0]).ok}
-const atacHtml=p=>p.atacado>0&&p.atacado<p.preco&&atacOk()?`<span class="est at"><i class="fa-solid fa-tags"></i>Atacado ${R(p.atacado)} · ${LOJA.atacado.min}+ peças</span>`:"";
-const atacBtn=()=>atacOk()&&produtos.some(p=>p.atacado>0&&p.atacado<p.preco)?'<button data-cat="__atacado">🏷️ Atacado</button>':"";
+const atacHtml=p=>atacVal(p)>0&&atacOk()?`<span class="est at"><i class="fa-solid fa-tags"></i>Atacado ${R(atacVal(p))} · ${LOJA.atacado.min}+ peças</span>`:"";
+const atacBtn=()=>atacOk()&&produtos.some(p=>atacVal(p)>0)?'<button data-cat="__atacado">🏷️ Atacado</button>':"";
 function faixaTopo(){const t=(LOJA.promoTexto||"").trim();$("promo").textContent=t||(descQtdOk()?`🎁 Leve ${LOJA.descQtd.min} ou mais e ganhe ${LOJA.descQtd.percent}% OFF`:atacOk()?`🏷️ Atacado a partir de ${LOJA.atacado.min} peças`:"🛍️ Peça agora pelo WhatsApp")}
 function descontoCupom(sub){if(!cupomAplicado)return 0;const c=cupomAplicado;let d=c.tipo==="valor"?+c.valor:sub*(+c.valor)/100;d=Math.min(d,Math.max(0,sub-1));return Math.max(0,Math.round(d*100)/100)}
 function cupomMsg(t,k,rem){const m=$("cupomMsg");m.className=k||"";m.innerHTML=esc(t)+(rem?' <a onclick="removerCupom()">remover</a>':"")}

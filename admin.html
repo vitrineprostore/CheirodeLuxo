@@ -150,7 +150,7 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
 
       <section id="v_categorias" hidden>
         <div class="row"><span class="hint">Renomear uma categoria atualiza todos os produtos dela na vitrine.</span><span class="tools"><button class="btn o" id="prU" onclick="desfazerPrecos()" hidden>Desfazer último ajuste de preços</button><button class="btn" onclick="novaCat()">Nova categoria</button></span></div>
-        <div class="card tw"><table><thead><tr><th>Categoria</th><th>Produtos</th><th>Ativos</th><th>Preço médio</th><th></th></tr></thead><tbody id="tc"></tbody></table></div>
+        <div class="card tw"><table><thead><tr><th>Categoria</th><th>Produtos</th><th>Ativos</th><th>Preço médio</th><th>Atacado</th><th></th></tr></thead><tbody id="tc"></tbody></table></div>
       </section>
 
       <section id="v_banners" hidden>
@@ -199,7 +199,7 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
         <div class="gr2" style="margin-top:14px"><div class="card"><h3>Faixa do topo do site</h3><div class="hint" style="margin-bottom:10px">Frase curta e forte. Vazio = automática: mostra o desconto por quantidade (se ativo) ou "Peça agora pelo WhatsApp".</div><div class="f"><label for="pmT">Texto da faixa</label><input id="pmT" maxlength="60" placeholder="🔥 Peça agora pelo WhatsApp"></div></div>
           <div class="card"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Desconto por quantidade</h3><label class="sw" style="margin:0"><input type="checkbox" id="dqA" aria-label="Ativar desconto por quantidade"><span></span></label></div><div class="hint" style="margin-bottom:10px">Aplicado automaticamente na sacolinha. Não acumula com o cupom: vale o maior desconto.</div><div class="g2"><div class="f"><label for="dqM">Mínimo de produtos</label><input id="dqM" inputmode="numeric" placeholder="5"></div><div class="f"><label for="dqP">Desconto (%)</label><input id="dqP" inputmode="decimal" placeholder="10"></div></div></div></div>
         <div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Atacado</h3><label class="sw" style="margin:0"><input type="checkbox" id="atA" aria-label="Ativar atacado"><span></span></label></div>
-          <div class="hint" style="margin-bottom:10px">Os produtos que tiverem <b>Preço de atacado</b> passam a custar esse valor quando a sacolinha chega à quantidade mínima, com mistura livre de produtos. Não acumula com cupom nem com o desconto por quantidade: vale o maior desconto. Os preços de atacado ficam visíveis a todos os visitantes.</div>
+          <div class="hint" style="margin-bottom:10px">Os produtos que tiverem <b>Preço de atacado</b> passam a custar esse valor quando a sacolinha chega à quantidade mínima, com mistura livre de produtos. Não acumula com cupom nem com o desconto por quantidade: vale o maior desconto. O preço pode ser definido por produto ou por categoria (aba Categorias). Os preços de atacado ficam visíveis a todos os visitantes.</div>
           <div class="f" style="max-width:260px"><label for="atM">Mínimo de peças na sacolinha</label><input id="atM" inputmode="numeric" placeholder="12"></div></div>
         <div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Cupom de primeira compra</h3><label class="sw" title="Ativar cupom" style="margin:0"><input type="checkbox" id="cpA" aria-label="Ativar cupom"><span></span></label></div>
           <div class="hint" style="margin-bottom:10px">Aparece na sacolinha. Vale uma vez por aparelho e fica registrado no pedido (código e desconto). Desativado, o campo some da loja.</div>
@@ -225,7 +225,7 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
     <div class="f"><label for="fp">Preço (R$)</label><input id="fp" inputmode="decimal" placeholder="129,90"></div>
     <div class="f"><label for="fa">Preço antigo</label><input id="fa" inputmode="decimal" placeholder="159,90"></div>
   </div>
-  <div class="f"><label for="fpa">Preço de atacado (R$), opcional</label><input id="fpa" inputmode="decimal" placeholder="Vazio = sem preço de atacado"><div class="hint">Vale quando a sacolinha atinge a quantidade mínima do atacado (Configurações).</div></div>
+  <div class="f"><label for="fpa">Preço de atacado (R$), opcional</label><input id="fpa" inputmode="decimal" placeholder="Vazio = sem preço de atacado"><div class="hint">Vale quando a sacolinha atinge a quantidade mínima do atacado (Configurações). Vazio = usa a regra de atacado da categoria, se houver.</div></div>
   <div class="f" style="background:var(--bg);border-radius:16px;padding:12px"><b>Custo e precificação</b> <span class="hint">(só você vê; não aparece na loja)</span>
     <div class="g3" style="margin-top:8px"><div class="f"><label for="fcu">Valor de compra (R$)</label><input id="fcu" inputmode="decimal" placeholder="45,00"></div>
       <div class="f"><label for="fmt">Método</label><select id="fmt"><option value="markup">Markup (% sobre o custo)</option><option value="margem">Margem (% sobre o preço)</option></select></div>
@@ -259,6 +259,11 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
   <div class="f"><label for="dtx">Depoimento (até 280 caracteres)</label><textarea id="dtx" maxlength="280"></textarea></div>
   <div class="f"><label for="dau">Nome e cidade</label><input id="dau" maxlength="60" placeholder="Maria S. · Fortaleza/CE"></div>
   <div class="row" style="margin:8px 0 0"><button class="btn r s" id="dbx" onclick="excluirDepo()">Excluir</button><span class="tools"><button class="btn o" onclick="fecharM('mDepo')">Cancelar</button><button class="btn" id="dbs" onclick="salvarDepo()">Salvar</button></span></div></div></div>
+<div id="mAtc" class="ov"><div class="mb" style="max-width:520px"><h3 id="atT">Atacado da categoria</h3>
+  <div class="hint" style="margin-bottom:10px">Vale para todos os produtos da categoria que não tenham preço de atacado próprio (o preço do produto sempre tem prioridade). Só entra em vigor com a quantidade mínima definida em Configurações > Atacado.</div>
+  <div class="g2"><div class="f"><label for="atTp">Tipo</label><select id="atTp"><option value="valor">Preço fixo (R$)</option><option value="percentual">Desconto sobre o varejo (%)</option></select></div><div class="f"><label for="atV">Valor</label><input id="atV" inputmode="decimal"></div></div>
+  <div class="card" style="background:var(--bg);box-shadow:none;padding:12px;margin:8px 0"><b>Prévia</b><div id="atP" class="hint" style="margin-top:6px"></div></div>
+  <div class="row" style="margin:0"><button class="btn r s" id="atRm" onclick="removerAtac()">Remover</button><span class="tools"><button class="btn o" onclick="fecharM('mAtc')">Cancelar</button><button class="btn" id="atSv" onclick="salvarAtac()">Salvar</button></span></div></div></div>
 <div id="mDup" class="ov"><div class="mb"><h3>Possíveis produtos duplicados</h3><div class="hint" id="dpS" style="margin-bottom:10px"></div><div id="dpL"></div><div class="row" style="margin:14px 0 0"><span></span><button class="btn o" onclick="fecharM('mDup')">Fechar</button></div></div></div>
 <div id="mRen" class="ov"><div class="mb" style="max-width:480px"><h3>Renomear imagem</h3><img id="rnI" alt="" style="width:100%;max-height:220px;object-fit:contain;background:var(--l);border-radius:16px;margin-bottom:10px">
   <div class="f"><label for="rnN">Nome da imagem</label><input id="rnN" maxlength="80"></div><div class="hint" id="rnS" style="margin-bottom:8px"></div><div class="tools" id="rnC" style="margin-bottom:10px"></div>
@@ -426,7 +431,7 @@ const allCats=()=>[...new Set([...(cfg.categorias||DEFCATS),...prods.map(p=>p.ca
 function fillCats(){const o=allCats().map(c=>`<option value="${esc(c)}">${esc(catN(c))}</option>`).join("");$("fc").innerHTML=o;$("fcat").innerHTML='<option value="">Todas as categorias</option>'+o}
 function rCats(){
   $("tc").innerHTML=allCats().map(c=>{const l=prods.filter(p=>p.categoria===c),a=l.filter(p=>p.ativo!==false).length,m=l.length?l.reduce((s,p)=>s+(+p.preco||0),0)/l.length:0;
-    return`<tr><td><b>${esc(catN(c))}</b></td><td>${l.length}</td><td>${a}</td><td>${l.length?R(m):"-"}</td><td style="text-align:right;white-space:nowrap"><button class="btn o s" data-c="${esc(c)}" onclick="abrirPrecos(this.dataset.c)" ${l.length?"":"disabled"}>Preços</button> <button class="btn o s" data-c="${esc(c)}" onclick="renCat(this.dataset.c)">Renomear</button> <button class="btn r s" data-c="${esc(c)}" onclick="delCat(this.dataset.c)" ${l.length?"disabled":""}>Excluir</button></td></tr>`}).join("");
+    return`<tr><td><b>${esc(catN(c))}</b></td><td>${l.length}</td><td>${a}</td><td>${l.length?R(m):"-"}</td><td>${atacTxt(c)}</td><td style="text-align:right;white-space:nowrap"><button class="btn o s" data-c="${esc(c)}" onclick="abrirAtac(this.dataset.c)" ${l.length?"":"disabled"}>Atacado</button> <button class="btn o s" data-c="${esc(c)}" onclick="abrirPrecos(this.dataset.c)" ${l.length?"":"disabled"}>Preços</button> <button class="btn o s" data-c="${esc(c)}" onclick="renCat(this.dataset.c)">Renomear</button> <button class="btn r s" data-c="${esc(c)}" onclick="delCat(this.dataset.c)" ${l.length?"disabled":""}>Excluir</button></td></tr>`}).join("");
 }
 async function salvarCats(l){await db.collection("config").doc("loja").set({categorias:l},{merge:true});cfg.categorias=l;fillCats();rCats()}
 async function novaCat(){const n=catKey(prompt("Nome da nova categoria:")||"");if(!n)return;if(allCats().includes(n))return toast("Essa categoria já existe",1);
@@ -519,12 +524,31 @@ const estTag=p=>p.estoque==null?"":p.estoque<=0?'<span class="tag e">Esgotado</s
 function baixasEstoque(p){if(p.estoqueBaixado)return[];const g={};(p.itens||[]).forEach(i=>{if(i.id)g[i.id]=(g[i.id]||0)+(+i.qtd||1)});
   return Object.entries(g).map(([id,qtd])=>{const pr=prods.find(q=>q.id===id||q._doc===id);return pr&&typeof pr.estoque==="number"?{id,pr,qtd:Math.min(qtd,pr.estoque),novo:Math.max(0,pr.estoque-qtd)}:null}).filter(b=>b&&b.qtd>0)}
 
+/* ===== ATACADO POR CATEGORIA (config/loja.atacadoCats; o preço do produto tem prioridade) ===== */
+let atCat="";
+const atMap=()=>cfg.atacadoCats||{};
+const atRegra=c=>atMap()[norm(c)];
+const atacTxt=c=>{const r=atRegra(c);return r?(r.tipo==="percentual"?"−"+String(r.valor).replace(".",",")+"%":R(r.valor)):"—"};
+const atValor=(p,r)=>r.tipo==="percentual"?Math.round(p.preco*(1-r.valor/100)*100)/100:r.valor;
+function abrirAtac(c){atCat=c;const r=atRegra(c)||{tipo:"valor",valor:""};$("atT").textContent="Atacado · "+catN(c);$("atTp").value=r.tipo;$("atV").value=r.valor?String(r.valor).replace(".",","):"";$("atRm").style.display=atRegra(c)?"":"none";prevAtac();$("mAtc").style.display="flex"}
+function prevAtac(){const v=num($("atV").value),t=$("atTp").value,L=prods.filter(p=>p.categoria===atCat);
+  if(!(v>0)){$("atP").textContent=`${L.length} produto(s) na categoria. Informe o valor para ver a prévia.`;return null}
+  if(t==="percentual"&&v>=100){$("atP").textContent="O desconto precisa ser menor que 100%.";return null}
+  const r={tipo:t,valor:v},com=L.filter(p=>!(p.precoAtacado>0)),vals=com.map(p=>({p,a:atValor(p,r)})),ok=vals.filter(x=>x.a<x.p.preco),inv=vals.length-ok.length,own=L.length-com.length,bx=ok.filter(x=>custos[x.p._doc]&&x.a<custos[x.p._doc].custo).length;
+  $("atP").innerHTML=`${ok.length} produto(s) passam a ter atacado${ok.length?` (de ${R(Math.min(...ok.map(x=>x.a)))} a ${R(Math.max(...ok.map(x=>x.a)))})`:""}.${own?`<br>${own} já têm preço de atacado próprio (vale o do produto).`:""}${inv?`<br>⚠️ ${inv} produto(s) têm varejo menor ou igual a esse valor e ficam sem atacado.`:""}${bx?`<br>⚠️ ${bx} ficariam abaixo do custo.`:""}`;return r}
+async function salvarAtacCats(m){try{await db.collection("config").doc("loja").update({atacadoCats:m})}catch(e){await db.collection("config").doc("loja").set({atacadoCats:m},{merge:true})}cfg.atacadoCats=m}
+async function salvarAtac(){const r=prevAtac();if(!r)return toast("Informe um valor válido",1);$("atSv").disabled=true;
+  try{await salvarAtacCats({...atMap(),[norm(atCat)]:r});fecharM("mAtc");rCats();toast("Atacado da categoria salvo. Já está na loja.")}catch(e){toast(msg(e),1)}$("atSv").disabled=false}
+async function removerAtac(){if(!confirm("Remover o atacado da categoria "+catN(atCat)+"?"))return;const m={...atMap()};delete m[norm(atCat)];
+  try{await salvarAtacCats(m);fecharM("mAtc");rCats();toast("Atacado da categoria removido")}catch(e){toast(msg(e),1)}}
+$("atV").addEventListener("input",prevAtac);$("atTp").addEventListener("input",prevAtac);
+
 /* ===== PRODUTOS ===== */
 function rProds(){
   const q=norm($("bp").value),c=$("fcat").value,s=$("fst").value;
   const l=prods.map((p,i)=>[p,i]).filter(([p])=>(!q||norm(p.nome+" "+p.marca).includes(q))&&(!c||p.categoria===c)&&(s===""||(s==="a"?p.ativo!==false:s==="o"?p.ativo===false:s==="e"?(p.estoque!=null&&p.estoque<=EB):s==="c"?!custos[p._doc]:!p.imagem)));
   $("pc").textContent=`${l.length} de ${prods.length} produtos`;
-  $("lp").innerHTML=l.length?l.map(([p,i])=>`<div class="pr"><img src="${p.imagem||""}" alt="" onerror="this.style.visibility='hidden'"><div class="i2"><b>${esc(p.nome)}</b><small>${esc([p.marca,catN(p.categoria),R(p.preco)].filter(Boolean).join(" · "))}</small></div>${!p.imagem?'<span class="tag e">Sem imagem</span>':""}${estTag(p)}${margemTag(p)}${p.precoAtacado>0?`<span class="tag">Atacado ${R(p.precoAtacado)}</span>`:""}${p.badge?`<span class="tag g">${esc(p.badge)}</span>`:""}<label class="sw" title="Visível no site"><input type="checkbox" ${p.ativo!==false?"checked":""} onchange="toggleAtivo(${i},this)" aria-label="Ativar ${esc(p.nome)}"><span></span></label><button class="btn o s" onclick="editar(${i})">Editar</button></div>`).join(""):`<div class="card" style="text-align:center;color:var(--g)">Nenhum produto encontrado.</div>`;
+  $("lp").innerHTML=l.length?l.map(([p,i])=>`<div class="pr"><img src="${p.imagem||""}" alt="" onerror="this.style.visibility='hidden'"><div class="i2"><b>${esc(p.nome)}</b><small>${esc([p.marca,catN(p.categoria),R(p.preco)].filter(Boolean).join(" · "))}</small></div>${!p.imagem?'<span class="tag e">Sem imagem</span>':""}${estTag(p)}${margemTag(p)}${p.precoAtacado>0?`<span class="tag">Atacado ${R(p.precoAtacado)}</span>`:atRegra(p.categoria)?`<span class="tag">Atacado da categoria</span>`:""}${p.badge?`<span class="tag g">${esc(p.badge)}</span>`:""}<label class="sw" title="Visível no site"><input type="checkbox" ${p.ativo!==false?"checked":""} onchange="toggleAtivo(${i},this)" aria-label="Ativar ${esc(p.nome)}"><span></span></label><button class="btn o s" onclick="editar(${i})">Editar</button></div>`).join(""):`<div class="card" style="text-align:center;color:var(--g)">Nenhum produto encontrado.</div>`;
 }
 ["bp","fcat","fst"].forEach(i=>$(i).addEventListener("input",rProds));
 async function toggleAtivo(i,el){const p=prods[i];
