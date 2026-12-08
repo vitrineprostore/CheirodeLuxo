@@ -197,6 +197,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
 #ckBanner p{flex:1 1 240px;margin:0}#ckBanner a{color:var(--p);text-decoration:underline}#ckBanner div{display:flex;gap:8px}
 .ck-s{background:var(--grad);color:#fff;font-weight:800;padding:9px 18px;border-radius:12px}.ck-n{background:rgba(120,120,128,.14);color:var(--pe);font-weight:700;padding:9px 18px;border-radius:12px}
 .es{display:flex;flex-wrap:wrap;gap:6px}.est{margin-right:4px}
+.lc{color:#d92d20;font-size:.8rem;font-weight:700;padding:4px 8px;border-radius:10px}.lc:hover{background:#fdecea}
+.sg{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:6px 10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.sg img{width:44px;height:44px;object-fit:contain;background:var(--l);border-radius:10px;flex:none}.sg span{flex:1;font-size:.78rem;font-weight:700;line-height:1.2}.sg small{display:block;color:var(--g);font-weight:600}.sg button{background:var(--grad);color:#fff;border-radius:10px;padding:7px 12px;font-weight:800;font-size:.75rem;white-space:nowrap}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -301,7 +303,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
         <div class="fl"><label for="obs">Observações (opcional)</label><textarea id="obs" placeholder="Ex.: embalar para presente"></textarea></div>
         <button class="b1" style="padding:14px;border-radius:14px;font-size:.95rem" id="btnAddModal" onclick="addDoModal()"><i class="fas fa-bag-shopping"></i> Adicionar à sacolinha</button>
         <details id="wppSolo"><summary style="cursor:pointer;font-weight:800;margin:6px 0"><i class="fab fa-whatsapp"></i> Comprar só este perfume pelo WhatsApp</summary>
-          <input id="nomeProduto" placeholder="👤 Seu nome"><input id="cidadeProduto" placeholder="📍 Cidade"><input id="enderecoProduto" placeholder="🏠 Endereço">
+          <input id="nomeProduto" placeholder="👤 Seu nome"><input id="cidadeProduto" placeholder="📍 Cidade" list="cidadesFrete" oninput="fretePrevUI()"><small id="fretePrev" style="display:block;color:var(--g);font-size:.78rem;margin:2px 0 6px"></small><input id="enderecoProduto" placeholder="🏠 Endereço">
           <p id="total" style="font-weight:800;margin-bottom:8px"></p>
           <button class="bw" onclick="enviarPedido()"><i class="fab fa-whatsapp"></i> Finalizar no WhatsApp</button></details>
         <p class="prazo">⏱ Envio combinado pelo WhatsApp</p>
@@ -315,13 +317,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
 <div id="modalCarrinho" class="ov" role="dialog" aria-modal="true" aria-labelledby="tCart">
   <div class="mb sm">
     <button class="x" onclick="fecharCarrinho()" aria-label="Fechar">✕</button>
-    <div class="ch"><h3 id="tCart">Sua sacolinha 🛍️</h3><p class="prazo">⏱ Envio combinado pelo WhatsApp</p></div>
+    <div class="ch"><h3 id="tCart">Sua sacolinha 🛍️</h3><p class="prazo">⏱ Envio combinado pelo WhatsApp</p><button type="button" id="btnLimpar" onclick="limparCarrinho()" style="display:none;margin-top:8px;align-items:center;gap:6px;background:#fdecea;color:#d92d20;border-radius:12px;padding:6px 14px;font-weight:800;font-size:.78rem"><i class="fas fa-trash-can"></i> Limpar sacolinha</button></div>
     <div id="listaCarrinho"></div>
+    <div id="limparBox" style="display:none;text-align:right;padding:0 20px 6px"><button type="button" class="lc" onclick="limparCarrinho()"><i class="fas fa-trash-can"></i> Limpar sacolinha</button></div>
     <div class="cf">
       <div id="qtdDica" style="display:none;margin:0 0 8px;padding:8px 12px;border-radius:12px;background:rgba(91,45,142,.08);color:var(--p);font-size:.8rem;font-weight:700;text-align:center"></div>
+      <div id="sugBox" style="display:none;margin:0 0 8px;padding:10px 12px;border-radius:14px;background:rgba(91,45,142,.06)"></div><datalist id="cidadesFrete"></datalist>
       <div id="cupomBox" style="display:none;margin-bottom:8px"><div class="cp-row"><input id="cupomIn" placeholder="🎟️ Cupom de primeira compra" autocapitalize="characters" autocomplete="off"><button type="button" class="cp-b" onclick="aplicarCupom()">Aplicar</button></div><small id="cupomMsg"></small></div>
       <p id="totalCarrinho"></p>
-      <input id="nomeCart" placeholder="👤 Seu nome"><input id="cidadeCart" placeholder="📍 Cidade"><input id="enderecoCart" placeholder="🏠 Endereço">
+      <input id="nomeCart" placeholder="👤 Seu nome"><input id="cidadeCart" placeholder="📍 Cidade" list="cidadesFrete" oninput="renderCarrinho()"><input id="enderecoCart" placeholder="🏠 Endereço">
       <p id="contadorEnvio"></p>
       <p style="font-size:.72rem;color:var(--g);margin:0 0 6px;text-align:center">Ao finalizar, você concorda com a <a href="privacidade.html" target="_blank" rel="noopener" style="text-decoration:underline">Política de Privacidade</a>.</p>
       <button class="bw" onclick="finalizarCarrinho()"><i class="fab fa-whatsapp"></i> Finalizar no WhatsApp</button>
@@ -434,7 +438,7 @@ function abrirProduto(i,push=true){
   const im=$("modalImg");im.src=p.imagem;im.alt=p.nome;im.onerror=()=>{im.onerror=null;im.src=PH};
   const b=$("modalBadge");b.textContent=p.badge;b.className="bd "+bc(p.badge);b.style.display=p.badge?"":"none";
   $("varWrap").hidden=!p.variacoes.length;$("variacao").innerHTML=p.variacoes.map(v=>`<option>${esc(v.nome)}${v.preco!=null&&!isNaN(v.preco)?" — "+R(v.preco):""}</option>`).join("");
-  $("obs").value="";rastrear("view_item",{currency:"BRL",value:p.preco,items:[{item_id:p.id,item_name:p.nome,price:p.preco}]});$("modalEst").innerHTML=atacHtml(p)+estHtml(p);{const so=p.estoque===0,bt=$("btnAddModal");bt.disabled=so;bt.innerHTML=so?'<i class="fas fa-ban"></i> Esgotado':'<i class="fas fa-bag-shopping"></i> Adicionar à sacolinha';$("wppSolo").style.display=so?"none":""}
+  $("obs").value="";rastrear("view_item",{currency:"BRL",value:p.preco,items:[{item_id:p.id,item_name:p.nome,price:p.preco}]});$("modalEst").innerHTML=atacHtml(p)+estHtml(p);fretePrevUI();{const so=p.estoque===0,bt=$("btnAddModal");bt.disabled=so;bt.innerHTML=so?'<i class="fas fa-ban"></i> Esgotado':'<i class="fas fa-bag-shopping"></i> Adicionar à sacolinha';$("wppSolo").style.display=so?"none":""}
   {const n=p.notas;$("viewers").textContent=[n.topo&&"Topo: "+n.topo,n.coracao&&"Coração: "+n.coracao,n.fundo&&"Fundo: "+n.fundo].filter(Boolean).join(" · ")}
   const rel=produtos.map((x,k)=>[x,k]).filter(([x,k])=>k!==i&&x.categoria===p.categoria).slice(0,6);
   $("rel").innerHTML=rel.length?`<h3>Veja também</h3><div class="car">${rel.map(([x,k])=>card(x,k)).join("")}</div>`:"";
@@ -442,7 +446,7 @@ function abrirProduto(i,push=true){
   if(push)history.pushState({m:1},"","#produto-"+slug(p.nome));
 }
 $("variacao").addEventListener("change",atualizarTotal);
-function qtdModal(d){const mx=produtos[cur]?produtos[cur].estoque:null;qtdAtual=Math.max(1,qtdAtual+d);if(mx!=null&&qtdAtual>mx){qtdAtual=Math.max(1,mx);toast("Só temos "+mx+" unidade(s) em estoque")}atualizarTotal()}
+function qtdModal(d){const mx=produtos[cur]?produtos[cur].estoque:null;qtdAtual=Math.max(1,qtdAtual+d);if(mx!=null&&qtdAtual>mx){qtdAtual=Math.max(1,mx);toast("Só temos "+mx+" unidade(s) em estoque")}atualizarTotal();fretePrevUI()}
 function fecharModal(){
   if($("modal").style.display!=="flex")return;
   $("modal").style.display="none";travar();
@@ -457,9 +461,9 @@ function addDoModal(){
 function enviarPedido(){
   const nome=$("nomeProduto").value.trim(),cidade=$("cidadeProduto").value.trim(),endereco=$("enderecoProduto").value.trim();
   if(!nome||!cidade||!endereco){alert("Preencha todos os dados");return}
-  const p=produtos[cur],v=p.variacoes[$("variacao").selectedIndex],obs=$("obs").value.trim(),total=precoAtual()*qtdAtual,cod=novoCodigo();
-  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Produto:* ${p.nome}${v?" — "+v.nome:""}${qtdAtual>1?" x"+qtdAtual:""}\n💰 *Valor:* ${R(total)}${obs?"\n📝 *Obs:* "+obs:""}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
-  rastrear("begin_checkout",{currency:"BRL",value:total,items:[{item_id:p.id,item_name:p.nome,price:precoAtual(),quantity:qtdAtual}]});Promise.race([registrarPedido([{nome:p.nome+(v?" — "+v.nome:""),qtd:qtdAtual,preco:precoAtual(),pid:p.id}],total,cidade,cod),new Promise(r=>setTimeout(r,900))]).then(()=>{location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`});
+  const p=produtos[cur],v=p.variacoes[$("variacao").selectedIndex],obs=$("obs").value.trim(),total=precoAtual()*qtdAtual,cod=novoCodigo(),FR=calcFrete(total,cidade),fin=Math.round((total+FR.v)*100)/100;
+  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Produto:* ${p.nome}${v?" — "+v.nome:""}${qtdAtual>1?" x"+qtdAtual:""}\n💰 *Valor:* ${R(total)}${FR.t==="cobrado"?`\n🚚 *Frete (${FR.nome}):* ${R(FR.v)}\n💰 *Total:* ${R(fin)}`:FR.t==="gratis"?`\n🚚 *Frete (${FR.nome}):* grátis`:FR.t==="combinar"?"\n🚚 *Frete:* a combinar":""}${obs?"\n📝 *Obs:* "+obs:""}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
+  rastrear("begin_checkout",{currency:"BRL",value:total,items:[{item_id:p.id,item_name:p.nome,price:precoAtual(),quantity:qtdAtual}]});Promise.race([registrarPedido([{nome:p.nome+(v?" — "+v.nome:""),qtd:qtdAtual,preco:precoAtual(),pid:p.id}].concat(FR.v>0?[{nome:"Frete — "+FR.nome,qtd:1,preco:FR.v,pid:"__frete"}]:[]),fin,cidade,cod),new Promise(r=>setTimeout(r,900))]).then(()=>{location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`});
 }
 
 /* ===== CARRINHO ===== */
@@ -476,8 +480,10 @@ function addCarrinho(i,o){
   atualizarCarrinhoUI();rastrear("add_to_cart",{currency:"BRL",value:preco*q,items:[{item_id:p.id,item_name:p.nome,price:preco,quantity:q}]});if(!aviso)toast("Adicionado à sacolinha");
 }
 function atualizarCarrinhoUI(){$("cart-count").innerText=carrinho.reduce((s,p)=>s+(p.qtd||1),0);salvar()}
+function limparCarrinho(){if(!carrinho.length)return;if(!confirm("Remover todos os produtos da sacolinha?"))return;carrinho=[];cupomAplicado=null;try{$("cupomIn").value=""}catch(e){}atualizarCarrinhoUI();renderCarrinho();toast("Sacolinha limpa")}
 function abrirCarrinho(){renderCarrinho();$("modalCarrinho").style.display="flex";travar()}
 function fecharCarrinho(){$("modalCarrinho").style.display="none";travar()}
+function limparCarrinho(){if(!carrinho.length)return;if(!confirm("Remover todos os produtos da sacolinha?"))return;carrinho=[];cupomAplicado=null;if($("cupomIn"))$("cupomIn").value="";atualizarCarrinhoUI();renderCarrinho();toast("Sacolinha limpa")}
 /* ===== CUPOM DE PRIMEIRA COMPRA (configurado no painel: config/loja.cupom) ===== */
 const cupomOk=()=>{const c=LOJA.cupom;return !!(c&&c.ativo&&c.codigo&&+c.valor>0)};
 const cupomUsado=()=>{try{return localStorage.getItem("cl_cupom_usado")==="1"}catch(e){return false}};
@@ -490,15 +496,23 @@ function atacPreco(i){const p=produtos.find(x=>x.id&&x.id===i.pid),a=p?atacVal(p
 const descontoAtacado=sub=>atacOk()&&qtdTotal()>=+LOJA.atacado.min?Math.max(0,Math.min(Math.round((sub-carrinho.reduce((t,i)=>t+atacPreco(i)*i.qtd,0))*100)/100,sub-1)):0;
 const rotDesc=t=>t==="cupom"?"Cupom "+cupomAplicado.codigo:t==="atacado"?"Preço de atacado ("+LOJA.atacado.min+"+ peças)":"Desconto "+LOJA.descQtd.min+"+ produtos ("+LOJA.descQtd.percent+"%)";
 function calcDesc(total){const dq=descontoQtd(total),dc=descontoCupom(total),da=descontoAtacado(total),desc=Math.max(dq,dc,da),tipo=da>Math.max(dq,dc)?"atacado":dc>dq?"cupom":dq>0?"qtd":"";return{dq,dc,da,tipo,desc,net:Math.round((total-desc)*100)/100}}
-function qtdDicaUI(){const el=$("qtdDica");if(!carrinho.length){el.style.display="none";return}
+var _nxFalta=0;
+function qtdDicaUI(){_nxFalta=0;const el=$("qtdDica");if(!carrinho.length){el.style.display="none";return}
   const n=qtdTotal(),T=[];
   if(descQtdOk())T.push({m:+LOJA.descQtd.min,e:"🎁",t:`ganhe ${LOJA.descQtd.percent}% de desconto`,ok:`✅ Desconto de ${LOJA.descQtd.percent}% aplicado!`});
   if(atacOk()&&produtos.some(p=>atacVal(p)>0))T.push({m:+LOJA.atacado.min,e:"🏷️",t:"ganhe preço de atacado",ok:"✅ Preço de atacado aplicado!",at:1});
   if(!T.length){el.style.display="none";return}
   const nx=T.filter(x=>x.m>n).sort((a,b)=>a.m-b.m)[0],ap=calcDesc(carrinho.reduce((t,i)=>t+i.preco*i.qtd,0)).tipo;el.style.display="block";
-  if(nx){const f=nx.m-n;el.textContent=`${nx.e} Adicione mais ${f} produto${f>1?"s":""} e ${nx.t}`}else el.textContent=(ap==="atacado"&&T.find(x=>x.at)||T[0]).ok}
+  if(nx){const f=nx.m-n;_nxFalta=f;el.textContent=`${nx.e} Adicione mais ${f} produto${f>1?"s":""} e ${nx.t}`}else el.textContent=(ap==="atacado"&&T.find(x=>x.at)||T[0]).ok}
 const atacHtml=p=>atacVal(p)>0&&atacOk()?`<span class="est at"><i class="fa-solid fa-tags"></i>Atacado ${R(atacVal(p))} · ${LOJA.atacado.min}+ peças</span>`:"";
 const atacBtn=()=>atacOk()&&produtos.some(p=>atacVal(p)>0)?'<button data-cat="__atacado">🏷️ Atacado</button>':"";
+function sugestoesUI(){const bx=$("sugBox");if(!bx)return;
+  if(!(_nxFalta>0&&_nxFalta<=3)||!carrinho.length){bx.style.display="none";bx.innerHTML="";return}
+  const cats=new Set(carrinho.map(i=>{const p=produtos.find(x=>x.id&&x.id===i.pid);return p&&p.categoria}).filter(Boolean)),emC=id=>carrinho.filter(x=>x.pid===id).reduce((t,x)=>t+x.qtd,0);
+  const L=produtos.map((p,i)=>({p,i})).filter(({p})=>p.estoque!==0&&!(p.estoque!=null&&emC(p.id)>=p.estoque)&&!p.variacoes.length).sort((a,b)=>(cats.has(a.p.categoria)?0:1)-(cats.has(b.p.categoria)?0:1)||a.p.preco-b.p.preco).slice(0,3);
+  if(!L.length){bx.style.display="none";return}
+  bx.style.display="block";bx.innerHTML=`<b style="font-size:.8rem">Complete seu pedido:</b><div style="display:grid;gap:6px;margin-top:6px">${L.map(({p,i})=>`<div class="sg"><img src="${esc(p.imagem)}" alt="" onerror="this.onerror=null;this.src=PH"><span>${esc(p.nome)}<small>${R(p.preco)}</small></span><button type="button" onclick="sugAdd(${i})" aria-label="Adicionar ${esc(p.nome)}">+ Adicionar</button></div>`).join("")}</div>`}
+function sugAdd(i){addCarrinho(i,{});renderCarrinho()}
 function faixaTopo(){const t=(LOJA.promoTexto||"").trim();$("promo").textContent=t||(descQtdOk()?`🎁 Leve ${LOJA.descQtd.min} ou mais e ganhe ${LOJA.descQtd.percent}% OFF`:atacOk()?`🏷️ Atacado a partir de ${LOJA.atacado.min} peças`:"🛍️ Peça agora pelo WhatsApp")}
 function descontoCupom(sub){if(!cupomAplicado)return 0;const c=cupomAplicado;let d=c.tipo==="valor"?+c.valor:sub*(+c.valor)/100;d=Math.min(d,Math.max(0,sub-1));return Math.max(0,Math.round(d*100)/100)}
 function cupomMsg(t,k,rem){const m=$("cupomMsg");m.className=k||"";m.innerHTML=esc(t)+(rem?' <a onclick="removerCupom()">remover</a>':"")}
@@ -513,7 +527,7 @@ function aplicarCupom(){
 }
 function removerCupom(){cupomAplicado=null;$("cupomIn").value="";renderCarrinho()}
 function renderCarrinho(){
-  const l=$("listaCarrinho");let total=0;
+  const l=$("listaCarrinho");let total=0;$("btnLimpar").style.display=carrinho.length?"inline-flex":"none";$("limparBox").style.display=carrinho.length?"block":"none";
   l.innerHTML=carrinho.length?"":`<p style="text-align:center;color:#aaa;padding:24px;font-weight:700">Carrinho vazio 🛒</p>`;
   carrinho.forEach((it,i)=>{
     const sub=it.preco*it.qtd;total+=sub;
@@ -524,8 +538,11 @@ function renderCarrinho(){
   if(cupomAplicado&&(!cupomOk()||total<(+cupomAplicado.minimo||0)))cupomAplicado=null;
   const DD=calcDesc(total),desc=DD.desc,net=DD.net,tipo=DD.tipo;
   $("cupomBox").style.display=cupomOk()&&!cupomUsado()&&carrinho.length?"block":"none";
-  if(cupomAplicado){tipo==="cupom"?cupomMsg(`Cupom ${cupomAplicado.codigo} aplicado: −${R(DD.dc)}`,"ok",true):cupomMsg(`O ${tipo==="atacado"?"preço de atacado":"desconto por quantidade"} já é maior. Cupons não acumulam.`,"er",true)}else if($("cupomMsg").className==="ok")cupomMsg("","");qtdDicaUI();
-  $("totalCarrinho").innerHTML=desc>0?`Subtotal: ${R(total)}<br>${esc(rotDesc(tipo))}: −${R(desc)}<br>Total: ${R(net)}`:`Total: ${R(total)}`;window._tot=net;$("pixBox").style.display="none";$("btnPix").style.display=LOJA.pixChave&&net>0?"flex":"none";
+  if(cupomAplicado){tipo==="cupom"?cupomMsg(`Cupom ${cupomAplicado.codigo} aplicado: −${R(DD.dc)}`,"ok",true):cupomMsg(`O ${tipo==="atacado"?"preço de atacado":"desconto por quantidade"} já é maior. Cupons não acumulam.`,"er",true)}else if($("cupomMsg").className==="ok")cupomMsg("","");qtdDicaUI();sugestoesUI();
+  const FR=carrinho.length?calcFrete(net,($("cidadeCart")||{}).value):{v:0,t:"nenhum",nome:""},fin=Math.round((net+FR.v)*100)/100,ln=[];
+  if(desc>0)ln.push(`Subtotal: ${R(total)}`,`${esc(rotDesc(tipo))}: −${R(desc)}`);
+  if(FR.t==="cobrado")ln.push(`Frete (${esc(FR.nome)}): ${R(FR.v)}`);else if(FR.t==="gratis")ln.push(`Frete (${esc(FR.nome)}): grátis`);else if(FR.t==="combinar")ln.push("Frete: a combinar pelo WhatsApp");else if(FR.t==="vazio")ln.push("Frete: informe a cidade");
+  $("totalCarrinho").innerHTML=(ln.length?ln.join("<br>")+"<br>":"")+`Total: ${R(fin)}`;window._tot=fin;$("pixBox").style.display="none";$("btnPix").style.display=LOJA.pixChave&&fin>0?"flex":"none";
 }
 function aumentarQtd(i){const it=carrinho[i],pr=produtos.find(x=>x.id&&x.id===it.pid);if(pr&&pr.estoque!=null&&carrinho.filter(x=>x.pid===it.pid).reduce((t,x)=>t+x.qtd,0)>=pr.estoque){toast("Só temos "+pr.estoque+" unidade(s) em estoque");return}carrinho[i].qtd++;renderCarrinho();atualizarCarrinhoUI()}
 function diminuirQtd(i){carrinho[i].qtd>1?carrinho[i].qtd--:carrinho.splice(i,1);renderCarrinho();atualizarCarrinhoUI()}
@@ -541,8 +558,9 @@ function finalizarCarrinho(){
   let total=0,lista="";const cod=novoCodigo();
   carrinho.forEach(p=>{const s=p.preco*p.qtd;total+=s;lista+=`${p.nome} x${p.qtd} - ${R(s)}${p.obs?" (Obs: "+p.obs+")":""}\n`});
   const DD=calcDesc(total),desc=DD.desc,net=DD.net,tipo=DD.tipo;
-  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Pedido:*\n${lista}\n${desc>0?`💰 *Subtotal:* ${R(total)}\n🎟️ *${rotDesc(tipo)}:* −${R(desc)}\n`:""}💰 *Total:* ${R(net)}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
-  rastrear("begin_checkout",{currency:"BRL",value:net,items:carrinho.map(i=>({item_id:i.pid||"",item_name:i.nome,price:i.preco,quantity:i.qtd}))});registrarPedido(carrinho,net,cidade,cod,desc>0?{cupom:tipo==="cupom"?cupomAplicado.codigo:tipo==="atacado"?`AUTO ATACADO ${LOJA.atacado.min}+ PEÇAS`:`AUTO ${LOJA.descQtd.min}+ PRODUTOS ${LOJA.descQtd.percent}%`,desconto:desc}:null);if(tipo==="cupom"){try{localStorage.setItem("cl_cupom_usado","1")}catch(e){}}
+  const FR=calcFrete(net,cidade),fin=Math.round((net+FR.v)*100)/100;
+  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Pedido:*\n${lista}\n${desc>0?`💰 *Subtotal:* ${R(total)}\n🎟️ *${rotDesc(tipo)}:* −${R(desc)}\n`:""}${freteLinha(FR)}💰 *Total:* ${R(fin)}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
+  rastrear("begin_checkout",{currency:"BRL",value:fin,items:carrinho.map(i=>({item_id:i.pid||"",item_name:i.nome,price:i.preco,quantity:i.qtd}))});registrarPedido(FR.v>0?[...carrinho,{nome:"Frete — "+FR.nome,qtd:1,preco:FR.v,pid:"__frete"}]:carrinho,fin,cidade,cod,desc>0?{cupom:tipo==="cupom"?cupomAplicado.codigo:tipo==="atacado"?`AUTO ATACADO ${LOJA.atacado.min}+ PEÇAS`:`AUTO ${LOJA.descQtd.min}+ PRODUTOS ${LOJA.descQtd.percent}%`,desconto:desc}:null);if(tipo==="cupom"){try{localStorage.setItem("cl_cupom_usado","1")}catch(e){}}
   let t=5;const iv=setInterval(()=>{
     ce.innerText=`🚀 Enviando seu pedido (${t}s)`;t--;
     if(t<0){clearInterval(iv);carrinho=[];cupomAplicado=null;atualizarCarrinhoUI();renderCarrinho();["nomeCart","cidadeCart","enderecoCart"].forEach(k=>$(k).value="");ce.style.display="none";btn.style.display="flex";fecharCarrinho();location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`}
@@ -606,6 +624,17 @@ document.addEventListener("click",e=>{
 });
 window.addEventListener("load",ajustaPad);window.addEventListener("resize",ajustaPad);window.addEventListener("orientationchange",ajustaPad);ajustaPad();
 
+/* ===== FRETE POR CIDADE (config/loja.frete) ===== */
+const freteOk=()=>{const f=LOJA.frete;return !!(f&&f.ativo)};
+const cidKey=c=>norm(String(c||"")).split(/[\/,\-]/)[0].replace(/\s+/g," ").trim();
+function calcFrete(sub,cidade){const f=LOJA.frete;if(!freteOk())return{v:0,t:"nenhum",nome:""};if(!cidKey(cidade))return{v:0,t:"vazio",nome:""};
+  const hit=(f.cidades||[]).find(c=>cidKey(c.nome)===cidKey(cidade)),nome=hit?hit.nome:String(cidade).split(/[\/,\-]/)[0].trim();
+  const v=hit?+hit.valor:(f.padraoTipo==="valor"?+f.padraoValor:NaN);if(isNaN(v))return{v:0,t:"combinar",nome};
+  if(+f.gratisAcima>0&&sub>=+f.gratisAcima)return{v:0,t:"gratis",nome};return v>0?{v,t:"cobrado",nome}:{v:0,t:"gratis",nome}}
+const freteLinha=FR=>FR.t==="cobrado"?`🚚 *Frete (${FR.nome}):* ${R(FR.v)}\n`:FR.t==="gratis"?`🚚 *Frete (${FR.nome}):* grátis\n`:FR.t==="combinar"?"🚚 *Frete:* a combinar\n":"";
+function fretePrevUI(){const el=$("fretePrev");if(!el)return;const FR=calcFrete(produtos[cur]?precoAtual()*qtdAtual:0,$("cidadeProduto").value);el.textContent=FR.t==="cobrado"?`🚚 Frete para ${FR.nome}: ${R(FR.v)}`:FR.t==="gratis"?`🚚 Frete grátis para ${FR.nome}`:FR.t==="combinar"?"🚚 Frete a combinar pelo WhatsApp":""}
+function freteInit(){const dl=$("cidadesFrete");if(dl)dl.innerHTML=freteOk()?(LOJA.frete.cidades||[]).map(c=>`<option value="${esc(c.nome)}">`).join(""):""}
+
 /* ===== GOOGLE ANALYTICS (ID configurado no painel; só carrega com consentimento; ignora o dono da loja) ===== */
 let gaOn=false,gaGtm=false;
 (function(){try{const q=new URLSearchParams(location.search).get("dono");if(q==="1")localStorage.setItem("cl_dono","1");if(q==="0")localStorage.setItem("cl_dono","0")}catch(e){}})();
@@ -633,7 +662,7 @@ async function carregarConfig(){
     if(LOJA.logo){const a=document.querySelector("a.logo");a.innerHTML=`<img src="${LOJA.logo}" alt="${esc(CONFIG.nomeLoja)}" style="height:48px;width:auto;display:block">`;a.style.cssText="display:flex;align-items:center"}
     if(LOJA.whatsapp){const d=String(LOJA.whatsapp);TELEFONE=d;document.querySelectorAll("[data-wa]").forEach(a=>a.href=`https://wa.me/${d}`);document.querySelectorAll('a[href^="tel:"]').forEach(a=>{a.href="tel:+"+d;if(!a.querySelector("i")&&d.length>=12)a.textContent=`(${d.slice(2,4)}) ${d.slice(4,-4)}-${d.slice(-4)}`})}
     if(LOJA.instagram)document.querySelectorAll('a[href*="instagram.com"]').forEach(a=>{a.href="https://instagram.com/"+LOJA.instagram;if(!a.querySelector("i"))a.textContent="@"+LOJA.instagram});
-    ajustaPad();depoAvaliacao();faixaTopo();iniciarGA();if(typeof render==="function"&&produtos.length)render();
+    ajustaPad();depoAvaliacao();faixaTopo();iniciarGA();freteInit();if(typeof render==="function"&&produtos.length)render();
     if(typeof renderCarrinho==="function")renderCarrinho();
   }catch(e){}
 }
