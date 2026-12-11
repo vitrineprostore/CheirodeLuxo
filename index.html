@@ -130,7 +130,7 @@ footer .so{display:flex;gap:10px;margin-top:10px}footer .so a{width:42px;height:
 .mp{font:800 1.8rem Poppins,sans-serif;color:var(--p)}.mp small{display:block;font:600 .85rem Nunito,sans-serif;color:var(--g)}
 .mdesc{color:var(--g)}
 .fl label{display:block;font-weight:800;font-size:.85rem;margin-bottom:4px}
-.pm input,.pm select,.pm textarea,.cf input,.cf select{width:100%;padding:11px 12px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;margin-bottom:8px}
+.pm input,.pm select,.pm textarea,.cf input{width:100%;padding:11px 12px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;margin-bottom:8px}
 .pm textarea{resize:vertical;min-height:60px}
 .qr{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .qc{display:inline-flex;align-items:center;border:1.5px solid var(--bd);border-radius:12px;overflow:hidden}
@@ -303,7 +303,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
         <div class="fl"><label for="obs">Observações (opcional)</label><textarea id="obs" placeholder="Ex.: embalar para presente"></textarea></div>
         <button class="b1" style="padding:14px;border-radius:14px;font-size:.95rem" id="btnAddModal" onclick="addDoModal()"><i class="fas fa-bag-shopping"></i> Adicionar à sacolinha</button>
         <details id="wppSolo"><summary style="cursor:pointer;font-weight:800;margin:6px 0"><i class="fab fa-whatsapp"></i> Comprar só este perfume pelo WhatsApp</summary>
-          <input id="nomeProduto" placeholder="👤 Seu nome"><select id="cidadeProdutoSel" onchange="cidadeEscolhida('cidadeProduto')" style="display:none" aria-label="Cidade"></select><input id="cidadeProduto" placeholder="📍 Cidade" oninput="fretePrevUI()"><small id="fretePrev" style="display:block;color:var(--g);font-size:.78rem;margin:2px 0 6px"></small><input id="enderecoProduto" placeholder="🏠 Endereço">
+          <input id="nomeProduto" placeholder="👤 Seu nome"><input id="cidadeProduto" placeholder="📍 Cidade" list="cidadesFrete" oninput="fretePrevUI()"><small id="fretePrev" style="display:block;color:var(--g);font-size:.78rem;margin:2px 0 6px"></small><input id="enderecoProduto" placeholder="🏠 Endereço">
           <p id="total" style="font-weight:800;margin-bottom:8px"></p>
           <button class="bw" onclick="enviarPedido()"><i class="fab fa-whatsapp"></i> Finalizar no WhatsApp</button></details>
         <p class="prazo">⏱ Envio combinado pelo WhatsApp</p>
@@ -322,15 +322,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
     <div id="limparBox" style="display:none;text-align:right;padding:0 20px 6px"><button type="button" class="lc" onclick="limparCarrinho()"><i class="fas fa-trash-can"></i> Limpar sacolinha</button></div>
     <div class="cf">
       <div id="qtdDica" style="display:none;margin:0 0 8px;padding:8px 12px;border-radius:12px;background:rgba(91,45,142,.08);color:var(--p);font-size:.8rem;font-weight:700;text-align:center"></div>
-      <div id="sugBox" style="display:none;margin:0 0 8px;padding:10px 12px;border-radius:14px;background:rgba(91,45,142,.06)"></div>
+      <div id="sugBox" style="display:none;margin:0 0 8px;padding:10px 12px;border-radius:14px;background:rgba(91,45,142,.06)"></div><datalist id="cidadesFrete"></datalist>
       <div id="cupomBox" style="display:none;margin-bottom:8px"><div class="cp-row"><input id="cupomIn" placeholder="🎟️ Cupom de primeira compra" autocapitalize="characters" autocomplete="off"><button type="button" class="cp-b" onclick="aplicarCupom()">Aplicar</button></div><small id="cupomMsg"></small></div>
       <p id="totalCarrinho"></p>
-      <input id="nomeCart" placeholder="👤 Seu nome"><select id="entrega" onchange="renderCarrinho()" style="display:none" aria-label="Forma de entrega"><option value="entrega">🚚 Receber em casa</option><option value="retirada">🏬 Retirar na loja</option></select><p id="retiradaInfo" style="display:none;font-size:.82rem;margin:0 0 8px;color:var(--g)"></p><div id="cidadeBox"><select id="cidadeCartSel" onchange="cidadeEscolhida('cidadeCart')" style="display:none" aria-label="Cidade"></select><input id="cidadeCart" placeholder="📍 Cidade" oninput="renderCarrinho()"></div><input id="enderecoCart" placeholder="🏠 Endereço">
+      <input id="nomeCart" placeholder="👤 Seu nome"><input id="cidadeCart" placeholder="📍 Cidade" list="cidadesFrete" oninput="renderCarrinho()"><input id="enderecoCart" placeholder="🏠 Endereço">
       <p id="contadorEnvio"></p>
       <p style="font-size:.72rem;color:var(--g);margin:0 0 6px;text-align:center">Ao finalizar, você concorda com a <a href="privacidade.html" target="_blank" rel="noopener" style="text-decoration:underline">Política de Privacidade</a>.</p>
       <button class="bw" onclick="finalizarCarrinho()"><i class="fab fa-whatsapp"></i> Finalizar no WhatsApp</button>
       <button class="bw" id="btnPix" style="display:none;margin-top:8px;background:var(--grad)" onclick="gerarPix()"><i class="fas fa-qrcode"></i> Pagar com Pix (QR Code)</button>
-      <div id="cartaoBox" style="display:none;margin-top:8px"><select id="parcelas" aria-label="Parcelas no cartão"></select><button class="bw" style="background:var(--p)" onclick="pagarCartao()"><i class="fas fa-credit-card"></i> Pagar no cartão</button></div>
       <div id="pixBox"><div id="pixQr"></div><p id="pixVal" style="margin-top:8px"></p><textarea id="pixCod" rows="3" readonly aria-label="Código Pix copia e cola"></textarea>
         <button class="bw" style="background:var(--p)" onclick="copiarPix()"><i class="fas fa-copy"></i> Copiar código Pix</button>
         <p style="font-size:.8rem;color:var(--g);margin-top:8px">Depois de pagar, envie o comprovante pelo WhatsApp.</p></div>
@@ -540,36 +539,31 @@ function renderCarrinho(){
   const DD=calcDesc(total),desc=DD.desc,net=DD.net,tipo=DD.tipo;
   $("cupomBox").style.display=cupomOk()&&!cupomUsado()&&carrinho.length?"block":"none";
   if(cupomAplicado){tipo==="cupom"?cupomMsg(`Cupom ${cupomAplicado.codigo} aplicado: −${R(DD.dc)}`,"ok",true):cupomMsg(`O ${tipo==="atacado"?"preço de atacado":"desconto por quantidade"} já é maior. Cupons não acumulam.`,"er",true)}else if($("cupomMsg").className==="ok")cupomMsg("","");qtdDicaUI();sugestoesUI();
-  entregaUI();const FR=carrinho.length&&!retirando()?calcFrete(net,($("cidadeCart")||{}).value):{v:0,t:"nenhum",nome:""},fin=Math.round((net+FR.v)*100)/100,ln=[];
+  const FR=carrinho.length?calcFrete(net,($("cidadeCart")||{}).value):{v:0,t:"nenhum",nome:""},fin=Math.round((net+FR.v)*100)/100,ln=[];
   if(desc>0)ln.push(`Subtotal: ${R(total)}`,`${esc(rotDesc(tipo))}: −${R(desc)}`);
   if(FR.t==="cobrado")ln.push(`Frete (${esc(FR.nome)}): ${R(FR.v)}`);else if(FR.t==="gratis")ln.push(`Frete (${esc(FR.nome)}): grátis`);else if(FR.t==="combinar")ln.push("Frete: a combinar pelo WhatsApp");else if(FR.t==="vazio")ln.push("Frete: informe a cidade");
-  $("totalCarrinho").innerHTML=(ln.length?ln.join("<br>")+"<br>":"")+`Total: ${R(fin)}`;window._tot=fin;cartaoUI(fin);$("pixBox").style.display="none";$("btnPix").style.display=LOJA.pixChave&&fin>0?"flex":"none";
+  $("totalCarrinho").innerHTML=(ln.length?ln.join("<br>")+"<br>":"")+`Total: ${R(fin)}`;window._tot=fin;$("pixBox").style.display="none";$("btnPix").style.display=LOJA.pixChave&&fin>0?"flex":"none";
 }
 function aumentarQtd(i){const it=carrinho[i],pr=produtos.find(x=>x.id&&x.id===it.pid);if(pr&&pr.estoque!=null&&carrinho.filter(x=>x.pid===it.pid).reduce((t,x)=>t+x.qtd,0)>=pr.estoque){toast("Só temos "+pr.estoque+" unidade(s) em estoque");return}carrinho[i].qtd++;renderCarrinho();atualizarCarrinhoUI()}
 function diminuirQtd(i){carrinho[i].qtd>1?carrinho[i].qtd--:carrinho.splice(i,1);renderCarrinho();atualizarCarrinhoUI()}
 function removerItem(i){carrinho.splice(i,1);renderCarrinho();atualizarCarrinhoUI()}
 
 /* ===== FINALIZAR PEDIDO (mesmo fluxo: planilha + WhatsApp) ===== */
-function finalizarCarrinho(parcelas){
-  const ret=retirando();
-  const nome=$("nomeCart").value.trim(),cidade=ret?"Retirada na loja":$("cidadeCart").value.trim(),endereco=ret?"":$("enderecoCart").value.trim();
-  if(!nome||!cidade||(!ret&&!endereco)){alert("Preencha todos os dados");return}
+function finalizarCarrinho(){
+  const nome=$("nomeCart").value.trim(),cidade=$("cidadeCart").value.trim(),endereco=$("enderecoCart").value.trim();
+  if(!nome||!cidade||!endereco){alert("Preencha todos os dados");return}
   if(!carrinho.length){alert("Carrinho vazio");return}
   const ce=$("contadorEnvio"),btn=document.querySelector("#modalCarrinho .bw");
-  btn.style.display="none";$("cartaoBox").style.display="none";ce.style.display="block";ce.innerText="🚀 Preparando seu pedido…";
+  btn.style.display="none";ce.style.display="block";ce.innerText="🚀 Preparando seu pedido…";
   let total=0,lista="";const cod=novoCodigo();
   carrinho.forEach(p=>{const s=p.preco*p.qtd;total+=s;lista+=`${p.nome} x${p.qtd} - ${R(s)}${p.obs?" (Obs: "+p.obs+")":""}\n`});
   const DD=calcDesc(total),desc=DD.desc,net=DD.net,tipo=DD.tipo;
-  const FR=ret?{v:0,t:"nenhum",nome:""}:calcFrete(net,cidade),fin=Math.round((net+FR.v)*100)/100;
-  const pg=parcelas?`💳 *Pagamento:* cartão em ${parcelas}x\n${LOJA.cartaoLink?"":"🔗 Pode me enviar o link de pagamento?\n"}`:"";
-  const entrega=ret?`🏬 *Retirada na loja*${LOJA.retiradaEndereco?": "+LOJA.retiradaEndereco:""}`:`📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}`;
-  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Pedido:*\n${lista}\n${desc>0?`💰 *Subtotal:* ${R(total)}\n🎟️ *${rotDesc(tipo)}:* −${R(desc)}\n`:""}${freteLinha(FR)}💰 *Total:* ${R(fin)}\n\n${pg}\n👤 *Cliente:* ${nome}\n${entrega}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
-  const linkCartao=parcelas&&LOJA.cartaoLink;
-  if(linkCartao){alert(`Na página de pagamento, informe ${R(fin)} em ${parcelas}x. Depois volte aqui para enviar o pedido.`);window.open(LOJA.cartaoLink,"_blank","noopener")}
+  const FR=calcFrete(net,cidade),fin=Math.round((net+FR.v)*100)/100;
+  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Pedido:*\n${lista}\n${desc>0?`💰 *Subtotal:* ${R(total)}\n🎟️ *${rotDesc(tipo)}:* −${R(desc)}\n`:""}${freteLinha(FR)}💰 *Total:* ${R(fin)}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
   rastrear("begin_checkout",{currency:"BRL",value:fin,items:carrinho.map(i=>({item_id:i.pid||"",item_name:i.nome,price:i.preco,quantity:i.qtd}))});registrarPedido(FR.v>0?[...carrinho,{nome:"Frete — "+FR.nome,qtd:1,preco:FR.v,pid:"__frete"}]:carrinho,fin,cidade,cod,desc>0?{cupom:tipo==="cupom"?cupomAplicado.codigo:tipo==="atacado"?`AUTO ATACADO ${LOJA.atacado.min}+ PEÇAS`:`AUTO ${LOJA.descQtd.min}+ PRODUTOS ${LOJA.descQtd.percent}%`,desconto:desc}:null);if(tipo==="cupom"){try{localStorage.setItem("cl_cupom_usado","1")}catch(e){}}
   let t=5;const iv=setInterval(()=>{
     ce.innerText=`🚀 Enviando seu pedido (${t}s)`;t--;
-    if(t<0){clearInterval(iv);carrinho=[];cupomAplicado=null;atualizarCarrinhoUI();renderCarrinho();["nomeCart","cidadeCart","enderecoCart"].forEach(k=>$(k).value="");montarCidades();ce.style.display="none";btn.style.display="flex";fecharCarrinho();location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`}
+    if(t<0){clearInterval(iv);carrinho=[];cupomAplicado=null;atualizarCarrinhoUI();renderCarrinho();["nomeCart","cidadeCart","enderecoCart"].forEach(k=>$(k).value="");ce.style.display="none";btn.style.display="flex";fecharCarrinho();location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`}
   },1000);
 }
 
@@ -630,20 +624,6 @@ document.addEventListener("click",e=>{
 });
 window.addEventListener("load",ajustaPad);window.addEventListener("resize",ajustaPad);window.addEventListener("orientationchange",ajustaPad);ajustaPad();
 
-/* ===== CIDADE (lista), RETIRADA NA LOJA E CARTÃO ===== */
-const retirando=()=>{const e=$("entrega");return !!(LOJA.retiradaAtiva&&e&&e.value==="retirada")};
-function cidadeEscolhida(id){const v=$(id+"Sel").value,i=$(id);i.value=v==="__outra"?"":v;i.style.display=v==="__outra"?"":"none";if(v==="__outra")i.focus();i.dispatchEvent(new Event("input"))}
-function montarCidades(){const l=freteOk()?(LOJA.frete.cidades||[]):[];["cidadeCart","cidadeProduto"].forEach(id=>{const s=$(id+"Sel"),i=$(id);if(!s)return;
-  if(!l.length){s.style.display="none";i.style.display="";return}
-  s.innerHTML='<option value="">📍 Escolha a cidade/bairro</option>'+l.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("")+'<option value="__outra">Outra (digitar)</option>';
-  const v=i.value,tem=l.some(c=>c.nome===v);s.value=tem?v:v?"__outra":"";s.style.display="";i.style.display=s.value==="__outra"?"":"none"})}
-function entregaUI(){const r=retirando(),c=$("cidadeCart");$("entrega").style.display=LOJA.retiradaAtiva?"":"none";
-  $("cidadeBox").style.display=r?"none":"";$("enderecoCart").style.display=r?"none":"";
-  const l=$("retiradaInfo");l.style.display=r&&LOJA.retiradaEndereco?"block":"none";l.textContent="🏬 Retire em: "+(LOJA.retiradaEndereco||"")}
-function cartaoUI(fin){const on=!!LOJA.cartaoAtivo&&fin>0;$("cartaoBox").style.display=on?"":"none";if(!on)return;
-  const s=$("parcelas"),n=s.value||"1";s.innerHTML=[1,2,3].map(x=>`<option value="${x}">Cartão ${x}x de ${R(fin/x)}</option>`).join("");s.value=n}
-function pagarCartao(){finalizarCarrinho($("parcelas").value)}
-
 /* ===== FRETE POR CIDADE (config/loja.frete) ===== */
 const freteOk=()=>{const f=LOJA.frete;return !!(f&&f.ativo)};
 const cidKey=c=>norm(String(c||"")).split(/[\/,\-]/)[0].replace(/\s+/g," ").trim();
@@ -653,7 +633,7 @@ function calcFrete(sub,cidade){const f=LOJA.frete;if(!freteOk())return{v:0,t:"ne
   if(+f.gratisAcima>0&&sub>=+f.gratisAcima)return{v:0,t:"gratis",nome};return v>0?{v,t:"cobrado",nome}:{v:0,t:"gratis",nome}}
 const freteLinha=FR=>FR.t==="cobrado"?`🚚 *Frete (${FR.nome}):* ${R(FR.v)}\n`:FR.t==="gratis"?`🚚 *Frete (${FR.nome}):* grátis\n`:FR.t==="combinar"?"🚚 *Frete:* a combinar\n":"";
 function fretePrevUI(){const el=$("fretePrev");if(!el)return;const FR=calcFrete(produtos[cur]?precoAtual()*qtdAtual:0,$("cidadeProduto").value);el.textContent=FR.t==="cobrado"?`🚚 Frete para ${FR.nome}: ${R(FR.v)}`:FR.t==="gratis"?`🚚 Frete grátis para ${FR.nome}`:FR.t==="combinar"?"🚚 Frete a combinar pelo WhatsApp":""}
-function freteInit(){montarCidades()}
+function freteInit(){const dl=$("cidadesFrete");if(dl)dl.innerHTML=freteOk()?(LOJA.frete.cidades||[]).map(c=>`<option value="${esc(c.nome)}">`).join(""):""}
 
 /* ===== GOOGLE ANALYTICS (ID configurado no painel; só carrega com consentimento; ignora o dono da loja) ===== */
 let gaOn=false,gaGtm=false;
@@ -694,7 +674,6 @@ function pixPayload(chave,nome,cidade,valor){
   return p+crc16(p);
 }
 function gerarPix(){
-  if(freteOk()&&!retirando()&&!$("cidadeCart").value.trim())return toast("Escolha a cidade antes de gerar o Pix");
   const t=window._tot||0;if(!LOJA.pixChave||t<=0)return toast("Pix indisponível");
   if(typeof QRCode==="undefined")return toast("Não foi possível gerar o QR Code. Atualize a página.");
   const cod=pixPayload(LOJA.pixChave,LOJA.pixNome||CONFIG.nomeLoja,LOJA.pixCidade,t);
