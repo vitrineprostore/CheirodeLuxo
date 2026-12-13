@@ -130,7 +130,7 @@ footer .so{display:flex;gap:10px;margin-top:10px}footer .so a{width:42px;height:
 .mp{font:800 1.8rem Poppins,sans-serif;color:var(--p)}.mp small{display:block;font:600 .85rem Nunito,sans-serif;color:var(--g)}
 .mdesc{color:var(--g)}
 .fl label{display:block;font-weight:800;font-size:.85rem;margin-bottom:4px}
-.pm input,.pm select,.pm textarea,.cf input,.cf select{width:100%;padding:11px 12px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;margin-bottom:8px}
+.pm input,.pm select,.pm textarea,.cf input{width:100%;padding:11px 12px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;margin-bottom:8px}
 .pm textarea{resize:vertical;min-height:60px}
 .qr{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .qc{display:inline-flex;align-items:center;border:1.5px solid var(--bd);border-radius:12px;overflow:hidden}
@@ -199,6 +199,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
 .es{display:flex;flex-wrap:wrap;gap:6px}.est{margin-right:4px}
 .lc{color:#d92d20;font-size:.8rem;font-weight:700;padding:4px 8px;border-radius:10px}.lc:hover{background:#fdecea}
 .sg{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:6px 10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.sg img{width:44px;height:44px;object-fit:contain;background:var(--l);border-radius:10px;flex:none}.sg span{flex:1;font-size:.78rem;font-weight:700;line-height:1.2}.sg small{display:block;color:var(--g);font-weight:600}.sg button{background:var(--grad);color:#fff;border-radius:10px;padding:7px 12px;font-weight:800;font-size:.75rem;white-space:nowrap}
+.op{border:1.5px solid var(--bd);border-radius:16px;padding:6px 12px 8px;margin:0 0 10px;min-width:0}.op legend{font-weight:800;font-size:.85rem;padding:0 6px}
+.op label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:.85rem;font-weight:600;cursor:pointer}.op input[type=radio]{width:auto;margin-top:3px;accent-color:var(--p)}
+#cidadeSel,#cidadeSelP,#parcSel{width:100%;padding:13px 14px;border:1.5px solid var(--bd);border-radius:14px;font:inherit;background:#fff;margin:4px 0}
+.shr{display:flex;gap:8px;margin:8px 0 0}.shr button{flex:1;padding:10px 8px;border-radius:14px;background:var(--l);color:var(--pe);font-weight:800;font-size:.8rem}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -302,8 +306,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
         <div class="qr"><b>Quantidade</b><div class="qc"><button onclick="qtdModal(-1)" aria-label="Diminuir">−</button><span id="qtdModal">1</span><button onclick="qtdModal(1)" aria-label="Aumentar">+</button></div></div>
         <div class="fl"><label for="obs">Observações (opcional)</label><textarea id="obs" placeholder="Ex.: embalar para presente"></textarea></div>
         <button class="b1" style="padding:14px;border-radius:14px;font-size:.95rem" id="btnAddModal" onclick="addDoModal()"><i class="fas fa-bag-shopping"></i> Adicionar à sacolinha</button>
+    <div class="shr"><button type="button" onclick="compartilharProduto()"><i class="fab fa-whatsapp"></i> Compartilhar no WhatsApp</button><button type="button" onclick="copiarLinkProduto()"><i class="fas fa-link"></i> Copiar link</button></div>
         <details id="wppSolo"><summary style="cursor:pointer;font-weight:800;margin:6px 0"><i class="fab fa-whatsapp"></i> Comprar só este perfume pelo WhatsApp</summary>
-          <input id="nomeProduto" placeholder="👤 Seu nome"><select id="cidadeProdutoSel" onchange="cidadeEscolhida('cidadeProduto')" style="display:none" aria-label="Cidade"></select><input id="cidadeProduto" placeholder="📍 Cidade" oninput="fretePrevUI()"><small id="fretePrev" style="display:block;color:var(--g);font-size:.78rem;margin:2px 0 6px"></small><input id="enderecoProduto" placeholder="🏠 Endereço">
+          <input id="nomeProduto" placeholder="👤 Seu nome"><select id="cidadeSelP" style="display:none" aria-label="Cidade ou bairro" onchange="escolheCidade('Produto')"></select><input id="cidadeProduto" placeholder="📍 Cidade" oninput="fretePrevUI()"><small id="fretePrev" style="display:block;color:var(--g);font-size:.78rem;margin:2px 0 6px"></small><input id="enderecoProduto" placeholder="🏠 Endereço">
           <p id="total" style="font-weight:800;margin-bottom:8px"></p>
           <button class="bw" onclick="enviarPedido()"><i class="fab fa-whatsapp"></i> Finalizar no WhatsApp</button></details>
         <p class="prazo">⏱ Envio combinado pelo WhatsApp</p>
@@ -322,10 +327,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Nunit
     <div id="limparBox" style="display:none;text-align:right;padding:0 20px 6px"><button type="button" class="lc" onclick="limparCarrinho()"><i class="fas fa-trash-can"></i> Limpar sacolinha</button></div>
     <div class="cf">
       <div id="qtdDica" style="display:none;margin:0 0 8px;padding:8px 12px;border-radius:12px;background:rgba(91,45,142,.08);color:var(--p);font-size:.8rem;font-weight:700;text-align:center"></div>
-      <div id="sugBox" style="display:none;margin:0 0 8px;padding:10px 12px;border-radius:14px;background:rgba(91,45,142,.06)"></div>
+      <div id="sugBox" style="display:none;margin:0 0 8px;padding:10px 12px;border-radius:14px;background:rgba(91,45,142,.06)"></div><datalist id="cidadesFrete"></datalist>
       <div id="cupomBox" style="display:none;margin-bottom:8px"><div class="cp-row"><input id="cupomIn" placeholder="🎟️ Cupom de primeira compra" autocapitalize="characters" autocomplete="off"><button type="button" class="cp-b" onclick="aplicarCupom()">Aplicar</button></div><small id="cupomMsg"></small></div>
       <p id="totalCarrinho"></p>
-      <input id="nomeCart" placeholder="👤 Seu nome"><select id="entrega" onchange="renderCarrinho()" style="display:none" aria-label="Forma de entrega"><option value="entrega">🚚 Receber em casa</option><option value="retirada">🏬 Retirar na loja</option></select><p id="retiradaInfo" style="display:none;font-size:.82rem;margin:0 0 8px;color:var(--g)"></p><div id="cidadeBox"><select id="cidadeCartSel" onchange="cidadeEscolhida('cidadeCart')" style="display:none" aria-label="Cidade"></select><input id="cidadeCart" placeholder="📍 Cidade" oninput="renderCarrinho()"></div><input id="enderecoCart" placeholder="🏠 Endereço">
+      <fieldset id="entBox" class="op" style="display:none"><legend>Como você quer receber?</legend>
+        <label><input type="radio" name="entMod" value="entrega" checked onchange="setEnt(this.value)"> Receber em casa (entrega)</label>
+        <label><input type="radio" name="entMod" value="retirada" onchange="setEnt(this.value)"> <span id="rtTxt">Retirada na loja (horário a combinar)</span></label></fieldset>
+      <input id="nomeCart" placeholder="👤 Seu nome"><div id="entDados"><select id="cidadeSel" style="display:none" aria-label="Cidade ou bairro" onchange="escolheCidade('Cart')"></select><input id="cidadeCart" placeholder="📍 Cidade" oninput="renderCarrinho()"><input id="enderecoCart" placeholder="🏠 Endereço"></div>
       <p id="contadorEnvio"></p>
       <p style="font-size:.72rem;color:var(--g);margin:0 0 6px;text-align:center">Ao finalizar, você concorda com a <a href="privacidade.html" target="_blank" rel="noopener" style="text-decoration:underline">Política de Privacidade</a>.</p>
       <button class="bw" onclick="finalizarCarrinho()"><i class="fab fa-whatsapp"></i> Finalizar no WhatsApp</button>
@@ -539,10 +547,10 @@ function renderCarrinho(){
   const DD=calcDesc(total),desc=DD.desc,net=DD.net,tipo=DD.tipo;
   $("cupomBox").style.display=cupomOk()&&!cupomUsado()&&carrinho.length?"block":"none";
   if(cupomAplicado){tipo==="cupom"?cupomMsg(`Cupom ${cupomAplicado.codigo} aplicado: −${R(DD.dc)}`,"ok",true):cupomMsg(`O ${tipo==="atacado"?"preço de atacado":"desconto por quantidade"} já é maior. Cupons não acumulam.`,"er",true)}else if($("cupomMsg").className==="ok")cupomMsg("","");qtdDicaUI();sugestoesUI();
-  entregaUI();const FR=carrinho.length&&!retirando()?calcFrete(net,($("cidadeCart")||{}).value):{v:0,t:"nenhum",nome:""},fin=Math.round((net+FR.v)*100)/100,ln=[];
+  const ret=retOk()&&modoEnt==="retirada",FR=!carrinho.length?{v:0,t:"nenhum",nome:""}:ret?{v:0,t:"retirada",nome:""}:calcFrete(net,($("cidadeCart")||{}).value),fin=Math.round((net+FR.v)*100)/100,ln=[];
   if(desc>0)ln.push(`Subtotal: ${R(total)}`,`${esc(rotDesc(tipo))}: −${R(desc)}`);
-  if(FR.t==="cobrado")ln.push(`Frete (${esc(FR.nome)}): ${R(FR.v)}`);else if(FR.t==="gratis")ln.push(`Frete (${esc(FR.nome)}): grátis`);else if(FR.t==="combinar")ln.push("Frete: a combinar pelo WhatsApp");else if(FR.t==="vazio")ln.push("Frete: informe a cidade");
-  $("totalCarrinho").innerHTML=(ln.length?ln.join("<br>")+"<br>":"")+`Total: ${R(fin)}`;window._tot=fin;$("pixBox").style.display="none";$("btnPix").style.display=LOJA.pixChave&&fin>0?"flex":"none";
+  if(FR.t==="cobrado")ln.push(`Frete (${esc(FR.nome)}): ${R(FR.v)}`);else if(FR.t==="gratis")ln.push(`Frete (${esc(FR.nome)}): grátis`);else if(FR.t==="combinar")ln.push("Frete: a combinar pelo WhatsApp");else if(FR.t==="vazio")ln.push("Frete: informe a cidade");else if(FR.t==="retirada")ln.push("Retirada na loja: sem frete");
+  $("totalCarrinho").innerHTML=(ln.length?ln.join("<br>")+"<br>":"")+`Total: ${R(fin)}`;opcoesUI();window._tot=fin;$("pixBox").style.display="none";$("btnPix").style.display=LOJA.pixChave&&fin>0?"flex":"none";
 }
 function aumentarQtd(i){const it=carrinho[i],pr=produtos.find(x=>x.id&&x.id===it.pid);if(pr&&pr.estoque!=null&&carrinho.filter(x=>x.pid===it.pid).reduce((t,x)=>t+x.qtd,0)>=pr.estoque){toast("Só temos "+pr.estoque+" unidade(s) em estoque");return}carrinho[i].qtd++;renderCarrinho();atualizarCarrinhoUI()}
 function diminuirQtd(i){carrinho[i].qtd>1?carrinho[i].qtd--:carrinho.splice(i,1);renderCarrinho();atualizarCarrinhoUI()}
@@ -550,22 +558,20 @@ function removerItem(i){carrinho.splice(i,1);renderCarrinho();atualizarCarrinhoU
 
 /* ===== FINALIZAR PEDIDO (mesmo fluxo: planilha + WhatsApp) ===== */
 function finalizarCarrinho(){
-  const ret=retirando();
-  const nome=$("nomeCart").value.trim(),cidade=ret?"Retirada na loja":$("cidadeCart").value.trim(),endereco=ret?"":$("enderecoCart").value.trim();
-  if(!nome||!cidade||(!ret&&!endereco)){alert("Preencha todos os dados");return}
+  const nome=$("nomeCart").value.trim(),ret0=retOk()&&modoEnt==="retirada",cidade=ret0?"Retirada na loja":$("cidadeCart").value.trim(),endereco=ret0?"—":$("enderecoCart").value.trim();
+  if(!nome||!cidade||!endereco){alert(ret0?"Informe seu nome":"Preencha todos os dados");return}
   if(!carrinho.length){alert("Carrinho vazio");return}
   const ce=$("contadorEnvio"),btn=document.querySelector("#modalCarrinho .bw");
   btn.style.display="none";ce.style.display="block";ce.innerText="🚀 Preparando seu pedido…";
   let total=0,lista="";const cod=novoCodigo();
   carrinho.forEach(p=>{const s=p.preco*p.qtd;total+=s;lista+=`${p.nome} x${p.qtd} - ${R(s)}${p.obs?" (Obs: "+p.obs+")":""}\n`});
   const DD=calcDesc(total),desc=DD.desc,net=DD.net,tipo=DD.tipo;
-  const FR=ret?{v:0,t:"nenhum",nome:""}:calcFrete(net,cidade),fin=Math.round((net+FR.v)*100)/100;
-  const entrega=ret?`🏬 *Retirada na loja*${LOJA.retiradaEndereco?": "+LOJA.retiradaEndereco:""}`:`📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}`;
-  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Pedido:*\n${lista}\n${desc>0?`💰 *Subtotal:* ${R(total)}\n🎟️ *${rotDesc(tipo)}:* −${R(desc)}\n`:""}${freteLinha(FR)}💰 *Total:* ${R(fin)}\n\n👤 *Cliente:* ${nome}\n${entrega}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
-  rastrear("begin_checkout",{currency:"BRL",value:fin,items:carrinho.map(i=>({item_id:i.pid||"",item_name:i.nome,price:i.preco,quantity:i.qtd}))});registrarPedido(FR.v>0?[...carrinho,{nome:"Frete — "+FR.nome,qtd:1,preco:FR.v,pid:"__frete"}]:carrinho,fin,cidade,cod,desc>0?{cupom:tipo==="cupom"?cupomAplicado.codigo:tipo==="atacado"?`AUTO ATACADO ${LOJA.atacado.min}+ PEÇAS`:`AUTO ${LOJA.descQtd.min}+ PRODUTOS ${LOJA.descQtd.percent}%`,desconto:desc}:null);if(tipo==="cupom"){try{localStorage.setItem("cl_cupom_usado","1")}catch(e){}}
+  const FR=ret0?{v:0,t:"retirada",nome:""}:calcFrete(net,cidade),fin=Math.round((net+FR.v)*100)/100;
+  const msg=`✨ *NOVO PEDIDO - Cheiro de Luxo* ✨\n🔖 *Código:* ${cod}\n\n🛍️ *Pedido:*\n${lista}\n${desc>0?`💰 *Subtotal:* ${R(total)}\n🎟️ *${rotDesc(tipo)}:* −${R(desc)}\n`:""}${freteLinha(FR)}💰 *Total:* ${R(fin)}\n\n👤 *Cliente:* ${nome}\n📍 *Cidade:* ${cidade}\n🏠 *Endereço:* ${endereco}\n\n━━━━━━━━━━━━━━━━\n✨ Obrigado por escolher a Cheiro de Luxo!`;
+  rastrear("begin_checkout",{currency:"BRL",value:fin,items:carrinho.map(i=>({item_id:i.pid||"",item_name:i.nome,price:i.preco,quantity:i.qtd}))});registrarPedido(extrasPedido(FR,ret0),fin,cidade,cod,desc>0?{cupom:tipo==="cupom"?cupomAplicado.codigo:tipo==="atacado"?`AUTO ATACADO ${LOJA.atacado.min}+ PEÇAS`:`AUTO ${LOJA.descQtd.min}+ PRODUTOS ${LOJA.descQtd.percent}%`,desconto:desc}:null);if(tipo==="cupom"){try{localStorage.setItem("cl_cupom_usado","1")}catch(e){}}
   let t=5;const iv=setInterval(()=>{
     ce.innerText=`🚀 Enviando seu pedido (${t}s)`;t--;
-    if(t<0){clearInterval(iv);carrinho=[];cupomAplicado=null;atualizarCarrinhoUI();renderCarrinho();["nomeCart","cidadeCart","enderecoCart"].forEach(k=>$(k).value="");montarCidades();ce.style.display="none";btn.style.display="flex";fecharCarrinho();location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`}
+    if(t<0){clearInterval(iv);carrinho=[];cupomAplicado=null;atualizarCarrinhoUI();renderCarrinho();["nomeCart","cidadeCart","enderecoCart"].forEach(k=>$(k).value="");ce.style.display="none";btn.style.display="flex";fecharCarrinho();location.href=`https://wa.me/${TELEFONE}?text=${encodeURIComponent(msg)}`}
   },1000);
 }
 
@@ -626,27 +632,36 @@ document.addEventListener("click",e=>{
 });
 window.addEventListener("load",ajustaPad);window.addEventListener("resize",ajustaPad);window.addEventListener("orientationchange",ajustaPad);ajustaPad();
 
-/* ===== CIDADE (lista) E RETIRADA NA LOJA ===== */
-const retirando=()=>{const e=$("entrega");return !!(LOJA.retiradaAtiva&&e&&e.value==="retirada")};
-function cidadeEscolhida(id){const v=$(id+"Sel").value,i=$(id);i.value=v==="__outra"?"":v;i.style.display=v==="__outra"?"":"none";if(v==="__outra")i.focus();i.dispatchEvent(new Event("input"))}
-function montarCidades(){const l=freteOk()?(LOJA.frete.cidades||[]):[];["cidadeCart","cidadeProduto"].forEach(id=>{const s=$(id+"Sel"),i=$(id);if(!s)return;
-  if(!l.length){s.style.display="none";i.style.display="";return}
-  s.innerHTML='<option value="">📍 Escolha a cidade/bairro</option>'+l.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("")+'<option value="__outra">Outra (digitar)</option>';
-  const v=i.value,tem=l.some(c=>c.nome===v);s.value=tem?v:v?"__outra":"";s.style.display="";i.style.display=s.value==="__outra"?"":"none"})}
-function entregaUI(){const r=retirando(),c=$("cidadeCart");$("entrega").style.display=LOJA.retiradaAtiva?"":"none";
-  $("cidadeBox").style.display=r?"none":"";$("enderecoCart").style.display=r?"none":"";
-  const l=$("retiradaInfo");l.style.display=r&&LOJA.retiradaEndereco?"block":"none";l.textContent="🏬 Retire em: "+(LOJA.retiradaEndereco||"")}
-
 /* ===== FRETE POR CIDADE (config/loja.frete) ===== */
 const freteOk=()=>{const f=LOJA.frete;return !!(f&&f.ativo)};
 const cidKey=c=>norm(String(c||"")).split(/[\/,\-]/)[0].replace(/\s+/g," ").trim();
 function calcFrete(sub,cidade){const f=LOJA.frete;if(!freteOk())return{v:0,t:"nenhum",nome:""};if(!cidKey(cidade))return{v:0,t:"vazio",nome:""};
-  const hit=(f.cidades||[]).find(c=>cidKey(c.nome)===cidKey(cidade)),nome=hit?hit.nome:String(cidade).split(/[\/,\-]/)[0].trim();
+  const full=x=>norm(String(x||"")).replace(/\s+/g," ").trim(),LL=f.cidades||[],hit=LL.find(c=>full(c.nome)===full(cidade))||LL.find(c=>full(c.nome)===cidKey(cidade)),nome=hit?hit.nome:String(cidade).split(/[\/,\-]/)[0].trim();
   const v=hit?+hit.valor:(f.padraoTipo==="valor"?+f.padraoValor:NaN);if(isNaN(v))return{v:0,t:"combinar",nome};
   if(+f.gratisAcima>0&&sub>=+f.gratisAcima)return{v:0,t:"gratis",nome};return v>0?{v,t:"cobrado",nome}:{v:0,t:"gratis",nome}}
-const freteLinha=FR=>FR.t==="cobrado"?`🚚 *Frete (${FR.nome}):* ${R(FR.v)}\n`:FR.t==="gratis"?`🚚 *Frete (${FR.nome}):* grátis\n`:FR.t==="combinar"?"🚚 *Frete:* a combinar\n":"";
+const freteLinha=FR=>FR.t==="cobrado"?`🚚 *Frete (${FR.nome}):* ${R(FR.v)}\n`:FR.t==="gratis"?`🚚 *Frete (${FR.nome}):* grátis\n`:FR.t==="combinar"?"🚚 *Frete:* a combinar\n":FR.t==="retirada"?"📦 *Entrega:* Retirada na loja\n":"";
 function fretePrevUI(){const el=$("fretePrev");if(!el)return;const FR=calcFrete(produtos[cur]?precoAtual()*qtdAtual:0,$("cidadeProduto").value);el.textContent=FR.t==="cobrado"?`🚚 Frete para ${FR.nome}: ${R(FR.v)}`:FR.t==="gratis"?`🚚 Frete grátis para ${FR.nome}`:FR.t==="combinar"?"🚚 Frete a combinar pelo WhatsApp":""}
-function freteInit(){montarCidades()}
+function freteInit(){const L=freteOk()?(LOJA.frete.cidades||[]):[];
+  [["cidadeSel","cidadeCart"],["cidadeSelP","cidadeProduto"]].forEach(([sid,iid])=>{const se=$(sid),ip=$(iid);if(!se||!ip)return;
+    if(!L.length){se.style.display="none";ip.style.display="";return}
+    se.innerHTML='<option value="">📍 Selecione a cidade ou bairro</option>'+L.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("")+'<option value="__outra">Outra cidade ou bairro…</option>';se.style.display="";ip.style.display="none"})}
+function escolheCidade(k){const se=$(k==="Cart"?"cidadeSel":"cidadeSelP"),ip=$(k==="Cart"?"cidadeCart":"cidadeProduto"),v=se.value;
+  if(v==="__outra"){ip.value="";ip.style.display="";ip.focus()}else{ip.value=v;ip.style.display="none"}ip.dispatchEvent(new Event("input"))}
+
+/* ===== ENTREGA (retirada na loja) ===== */
+var modoEnt="entrega";
+const retOk=()=>!!(LOJA.retirada&&LOJA.retirada.ativo);
+function setEnt(v){modoEnt=v;renderCarrinho()}
+function opcoesUI(){if(!retOk())modoEnt="entrega";$("entBox").style.display=retOk()?"block":"none";
+  if(retOk()){$("rtTxt").textContent=LOJA.retirada.texto||"Retirada na loja (horário a combinar)";document.querySelectorAll('input[name="entMod"]').forEach(x=>x.checked=x.value===modoEnt)}
+  $("entDados").style.display=retOk()&&modoEnt==="retirada"?"none":""}
+const extrasPedido=(FR,ret)=>[...carrinho,...(FR.v>0?[{nome:"Frete — "+FR.nome,qtd:1,preco:FR.v,pid:"__frete"}]:[]),...(ret?[{nome:"Retirada na loja",qtd:1,preco:0,pid:"__info"}]:[])];
+
+/* ===== COMPARTILHAR PRODUTO (link direto #produto-nome) ===== */
+const linkProduto=p=>location.origin+location.pathname+"#produto-"+slug(p.nome);
+function textoProduto(p){const a=atacVal(p);return `✨ ${p.nome} — ${R(p.preco)}${a>0&&atacOk()?` (atacado ${R(a)} a partir de ${LOJA.atacado.min} peças)`:""}\n${linkProduto(p)}`}
+function compartilharProduto(){const p=produtos[cur];if(!p)return;rastrear("share",{method:"WhatsApp",content_type:"product",item_id:p.id});window.open("https://wa.me/?text="+encodeURIComponent(textoProduto(p)),"_blank","noopener")}
+function copiarLinkProduto(){const p=produtos[cur];if(!p)return;const l=linkProduto(p);(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).catch(()=>{const t=document.createElement("textarea");t.value=l;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(e){}t.remove()}).then(()=>toast("Link copiado"))}
 
 /* ===== GOOGLE ANALYTICS (ID configurado no painel; só carrega com consentimento; ignora o dono da loja) ===== */
 let gaOn=false,gaGtm=false;
@@ -687,7 +702,6 @@ function pixPayload(chave,nome,cidade,valor){
   return p+crc16(p);
 }
 function gerarPix(){
-  if(freteOk()&&!retirando()&&!$("cidadeCart").value.trim())return toast("Escolha a cidade antes de gerar o Pix");
   const t=window._tot||0;if(!LOJA.pixChave||t<=0)return toast("Pix indisponível");
   if(typeof QRCode==="undefined")return toast("Não foi possível gerar o QR Code. Atualize a página.");
   const cod=pixPayload(LOJA.pixChave,LOJA.pixNome||CONFIG.nomeLoja,LOJA.pixCidade,t);

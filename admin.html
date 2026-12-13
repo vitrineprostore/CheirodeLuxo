@@ -191,10 +191,6 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
         <div class="card"><h3>Pix da loja</h3><div class="hint" style="margin-bottom:10px">Gera o QR Code com o total da sacolinha. Chave vazia desativa.</div>
           <div class="f"><label for="px1">Chave Pix</label><input id="px1" placeholder="CPF/CNPJ, e-mail, +55… ou aleatória" autocomplete="off"></div>
           <div class="g2"><div class="f"><label for="px2">Recebedor</label><input id="px2" maxlength="25"></div><div class="f"><label for="px3">Cidade</label><input id="px3" maxlength="15"></div></div></div></div>
-        <div class="card" style="margin-top:14px"><h3>Retirada na loja</h3>
-          <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="rtA"> Permitir retirada na loja</label>
-          <div class="f"><label for="rtE">Endereço para retirada</label><input id="rtE" maxlength="120"></div>
-</div>
         <div class="card" style="margin-top:14px"><h3>Estatísticas de visitas (Google Analytics)</h3>
           <div class="hint" style="margin-bottom:10px">Cole o ID de medição do GA4 (G-ABC123XYZ) ou o ID do Google Tag Manager (GTM-ABC123). Só carrega depois que o visitante aceita os cookies. Vazio = desligado. O painel nunca é medido.</div>
           <div class="f" style="max-width:300px"><label for="gaI">ID de medição ou do Tag Manager</label><input id="gaI" placeholder="G-XXXXXXXXXX ou GTM-XXXXXXX" maxlength="18" autocomplete="off" style="text-transform:uppercase"></div>
@@ -202,9 +198,13 @@ td{padding:10px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-
           <div class="hint" style="margin-top:6px">Ligado automaticamente quando você entra no painel. Em outro aparelho, abra o site com <b>?dono=1</b> no final do endereço (e <b>?dono=0</b> para voltar a contar).</div></div>
         <div class="gr2" style="margin-top:14px"><div class="card"><h3>Faixa do topo do site</h3><div class="hint" style="margin-bottom:10px">Frase curta e forte. Vazio = automática: mostra o desconto por quantidade (se ativo) ou "Peça agora pelo WhatsApp".</div><div class="f"><label for="pmT">Texto da faixa</label><input id="pmT" maxlength="60" placeholder="🔥 Peça agora pelo WhatsApp"></div></div>
           <div class="card"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Desconto por quantidade</h3><label class="sw" style="margin:0"><input type="checkbox" id="dqA" aria-label="Ativar desconto por quantidade"><span></span></label></div><div class="hint" style="margin-bottom:10px">Aplicado automaticamente na sacolinha. Não acumula com o cupom: vale o maior desconto.</div><div class="g2"><div class="f"><label for="dqM">Mínimo de produtos</label><input id="dqM" inputmode="numeric" placeholder="5"></div><div class="f"><label for="dqP">Desconto (%)</label><input id="dqP" inputmode="decimal" placeholder="10"></div></div></div></div>
+        <div style="margin-top:14px"><div class="card"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Retirada na loja</h3><label class="sw" style="margin:0"><input type="checkbox" id="rtA" aria-label="Ativar retirada na loja"><span></span></label></div>
+          <div class="hint" style="margin-bottom:10px">O cliente escolhe entre receber em casa ou retirar. Na retirada não há frete e cidade e endereço não são pedidos.</div>
+          <div class="f"><label for="rtT">Texto da opção</label><input id="rtT" maxlength="70" placeholder="Retirada na loja (horário a combinar)"></div></div>
+        </div>
         <div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Frete por cidade</h3><label class="sw" style="margin:0"><input type="checkbox" id="frA" aria-label="Ativar frete por cidade"><span></span></label></div>
-          <div class="hint" style="margin-bottom:10px">O cliente informa a cidade na sacolinha e o frete entra no total, no Pix e na mensagem do WhatsApp. Valor 0 = frete grátis naquela cidade.</div>
-          <div class="f"><label for="frC">Cidades e valores (uma por linha: cidade=valor)</label><textarea id="frC" rows="5" placeholder="Fortaleza=10&#10;Caucaia=15&#10;Eusébio=0"></textarea></div>
+          <div class="hint" style="margin-bottom:10px">O cliente informa a cidade na sacolinha e o frete entra no total, no Pix e na mensagem do WhatsApp. Pode cadastrar bairros, como "Fortaleza - Aldeota=12": o bairro vale mais que a cidade. Valor 0 = frete grátis.</div>
+          <div class="f"><label for="frC">Cidades ou bairros e valores (uma por linha: nome=valor)</label><textarea id="frC" rows="5" placeholder="Fortaleza=10&#10;Fortaleza - Aldeota=12&#10;Caucaia=15"></textarea></div>
           <div class="g3"><div class="f"><label for="frG">Frete grátis acima de (R$)</label><input id="frG" inputmode="decimal" placeholder="200 (vazio = nunca)"></div>
             <div class="f"><label for="frT">Cidade que não está na lista</label><select id="frT"><option value="combinar">Frete a combinar pelo WhatsApp</option><option value="valor">Cobrar um valor padrão</option></select></div>
             <div class="f"><label for="frV">Valor padrão (R$)</label><input id="frV" inputmode="decimal" placeholder="25"></div></div>
@@ -354,7 +354,7 @@ const desde=()=>{const d=+$("per").value;return d?Date.now()-d*864e5:0};
 const pedPer=()=>{const s=desde();return pedidos.filter(p=>p.data>=s)};
 const stP=p=>p.status||"pendente",valP=p=>p.valorFinal!=null?+p.valorFinal:+p.total||0,freteP=p=>(p.itens||[]).filter(i=>i.id==="__frete").reduce((s,i)=>s+(+i.preco||0)*(+i.qtd||1),0),tvP=p=>p.vendaEm||p.data;
 const vendasPer=()=>{const s=desde();return pedidos.filter(p=>stP(p)==="confirmada"&&tvP(p)>=s).sort((x,y)=>tvP(y)-tvP(x))};
-const itensTxt=p=>(p.itens||[]).map(i=>i.nome+" x"+i.qtd).join(", ")+(p.cupom?` · ${/^AUTO /.test(p.cupom)?"Desconto "+p.cupom.slice(5):"Cupom "+p.cupom} (−${R(p.desconto)})`:"");
+const itensTxt=p=>(p.itens||[]).map(i=>i.id==="__info"?i.nome:i.nome+" x"+i.qtd).join(", ")+(p.cupom?` · ${/^AUTO /.test(p.cupom)?"Desconto "+p.cupom.slice(5):"Cupom "+p.cupom} (−${R(p.desconto)})`:"");
 function mk(id,cfgc){if(CH[id])CH[id].destroy();const c=$(id);if(!c||typeof Chart==="undefined")return;CH[id]=new Chart(c,cfgc)}
 const PAL=["#5B2D8E","#C9A24B","#7B2FBE","#9a7728","#a78bd1","#2D1B5E","#E6CC8A"];
 function rDash(){
@@ -387,7 +387,7 @@ function rDash(){
     pd.forEach(p=>{const i=m[new Date(tvP(p)).toDateString()];if(i!=null){C[i]++;V[i]+=valP(p)-freteP(p)}});
     mk("c1",{type:"bar",data:{labels:L,datasets:[{label:"Vendas",data:C,backgroundColor:"#7B2FBE",borderRadius:6,yAxisID:"y"},{type:"line",label:"Valor (R$)",data:V,borderColor:"#C9A24B",backgroundColor:"#C9A24B",tension:.35,yAxisID:"y1"}]},
      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},scales:{y:{beginAtZero:true,ticks:{precision:0}},y1:{position:"right",beginAtZero:true,grid:{display:false}}},plugins:{legend:{position:"bottom"}}}});
-    const it={};pd.forEach(p=>(p.itens||[]).forEach(i=>it[i.nome]=(it[i.nome]||0)+(+i.qtd||1)));const top=Object.entries(it).sort((a,b)=>b[1]-a[1]).slice(0,6);
+    const it={};pd.forEach(p=>(p.itens||[]).forEach(i=>{if(!/^__/.test(i.id||""))it[i.nome]=(it[i.nome]||0)+(+i.qtd||1)}));const top=Object.entries(it).sort((a,b)=>b[1]-a[1]).slice(0,6);
     mk("c3",{type:"bar",data:{labels:top.map(x=>x[0].slice(0,28)),datasets:[{label:"Quantidade",data:top.map(x=>x[1]),backgroundColor:"#5B2D8E",borderRadius:6}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,scales:{x:{beginAtZero:true,ticks:{precision:0}}},plugins:{legend:{display:false}}}});
   }
   if(at.length){const cs={};at.forEach(p=>cs[p.categoria]=(cs[p.categoria]||0)+1);const k=Object.keys(cs);
@@ -513,7 +513,7 @@ async function salvarCusto(dc){const c=num($("fcu").value),pc=num($("fpc").value
 const custoDe=id=>custos[id]||custos[(prods.find(q=>q.id===id)||{})._doc];
 function margemTag(p){const c=custos[p._doc];return c&&p.preco>0?`<span class="tag" title="Lucro ${R(p.preco-c.custo)} por unidade">Margem ${Math.round((1-c.custo/p.preco)*100)}%</span>`:""}
 function lucroTile(vs){if(!Object.keys(custos).length)return"";let l=0,n=0;
-  vs.forEach(p=>{const it=(p.itens||[]).filter(i=>i.id!=="__frete");if(!it.length||it.some(i=>!(i.id&&custoDe(i.id))))return;n++;l+=valP(p)-freteP(p)-it.reduce((s,i)=>s+custoDe(i.id).custo*(+i.qtd||1),0)});
+  vs.forEach(p=>{const it=(p.itens||[]).filter(i=>!/^__/.test(i.id||""));if(!it.length||it.some(i=>!(i.id&&custoDe(i.id))))return;n++;l+=valP(p)-freteP(p)-it.reduce((s,i)=>s+custoDe(i.id).custo*(+i.qtd||1),0)});
   return`<div><span class="ic">${ico("dollar")}</span><span><b>${R(l)}</b><small>Lucro estimado (${n} de ${vs.length} vendas com custo)</small></span></div>`}
 
 /* ===== DUPLICADOS ===== */
@@ -661,7 +661,7 @@ function logoComprimir(src,max){return new Promise((ok,no)=>{const im=new Image(
     c.getContext("2d").drawImage(im,0,0,c.width,c.height);let d=c.toDataURL("image/webp",.9);if(!d.startsWith("data:image/webp"))d=c.toDataURL("image/png");ok(d)};
   im.onerror=()=>no(new Error("Não foi possível ler a imagem"));im.src=src})}
 function mostrarLogo(){$("lgp").src=logoNovo;$("lgp").style.display=logoNovo?"block":"none";$("lgv").textContent=logoNovo?"":"Sem logo: o site mostra o nome da loja em texto."}
-function rConfig(){$("rtA").checked=!!cfg.retiradaAtiva;$("rtE").value=cfg.retiradaEndereco||"";logoNovo=cfg.logo||"";mostrarLogo();$("ct1").value=cfg.whatsapp||"";$("ct2").value=cfg.instagram||"";$("px1").value=cfg.pixChave||"";$("px2").value=cfg.pixNome||"";$("px3").value=cfg.pixCidade||"";const cp=cfg.cupom||{},dq=cfg.descQtd||{},at=cfg.atacado||{},fr=cfg.frete||{};$("atA").checked=!!at.ativo;$("atM").value=at.min||"";$("frA").checked=!!fr.ativo;$("frC").value=(fr.cidades||[]).map(c=>`${c.nome}=${String(c.valor).replace(".",",")}`).join("\n");$("frG").value=fr.gratisAcima?String(fr.gratisAcima).replace(".",","):"";$("frT").value=fr.padraoTipo||"combinar";$("frV").value=fr.padraoValor?String(fr.padraoValor).replace(".",","):"";$("gaI").value=cfg.gaId||"";try{$("gaD").checked=localStorage.getItem("cl_dono")==="1"}catch(e){}$("dqA").checked=!!dq.ativo;$("dqM").value=dq.min||"";$("dqP").value=dq.percent?String(dq.percent).replace(".",","):"";$("pmT").value=cfg.promoTexto||"";$("cpA").checked=!!cp.ativo;$("cpC").value=cp.codigo||"";$("cpT").value=cp.tipo||"percentual";$("cpV").value=cp.valor?String(cp.valor).replace(".",","):"";$("cpM").value=cp.minimo?String(cp.minimo).replace(".",","):""}
+function rConfig(){logoNovo=cfg.logo||"";mostrarLogo();$("ct1").value=cfg.whatsapp||"";$("ct2").value=cfg.instagram||"";$("px1").value=cfg.pixChave||"";$("px2").value=cfg.pixNome||"";$("px3").value=cfg.pixCidade||"";const cp=cfg.cupom||{},dq=cfg.descQtd||{},at=cfg.atacado||{},fr=cfg.frete||{},rt=cfg.retirada||{};$("rtA").checked=!!rt.ativo;$("rtT").value=rt.texto||"";$("atA").checked=!!at.ativo;$("atM").value=at.min||"";$("frA").checked=!!fr.ativo;$("frC").value=(fr.cidades||[]).map(c=>`${c.nome}=${String(c.valor).replace(".",",")}`).join("\n");$("frG").value=fr.gratisAcima?String(fr.gratisAcima).replace(".",","):"";$("frT").value=fr.padraoTipo||"combinar";$("frV").value=fr.padraoValor?String(fr.padraoValor).replace(".",","):"";$("gaI").value=cfg.gaId||"";try{$("gaD").checked=localStorage.getItem("cl_dono")==="1"}catch(e){}$("dqA").checked=!!dq.ativo;$("dqM").value=dq.min||"";$("dqP").value=dq.percent?String(dq.percent).replace(".",","):"";$("pmT").value=cfg.promoTexto||"";$("cpA").checked=!!cp.ativo;$("cpC").value=cp.codigo||"";$("cpT").value=cp.tipo||"percentual";$("cpV").value=cp.valor?String(cp.valor).replace(".",","):"";$("cpM").value=cp.minimo?String(cp.minimo).replace(".",","):""}
 $("lgf").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{logoNovo=await logoComprimir(await lerArq(f),520);mostrarLogo();toast("Logo pronta. Toque em Salvar para publicar.")}catch(er){toast(msg(er),1)}e.target.value=""};
 function remLogo(){logoNovo="";mostrarLogo()}
@@ -672,8 +672,8 @@ async function salvarLoja(){
   const cv=num($("cpV").value),cc=$("cpC").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
   if($("cpA").checked){if(!/^[A-Z0-9]{3,20}$/.test(cc))return toast("Cupom: use de 3 a 20 letras ou números no código",1);if(!(cv>0))return toast("Cupom: informe o valor do desconto",1);if($("cpT").value==="percentual"&&cv>90)return toast("Cupom: o percentual máximo é 90%",1)}
   const ga=$("gaI").value.trim().toUpperCase();if(ga&&!/^(G|GTM)-[A-Z0-9]{4,14}$/.test(ga))return toast("Google Analytics: o ID deve começar com G- ou GTM- (ex.: G-ABC123XYZ)",1);
-  Object.assign(d,{retiradaAtiva:$("rtA").checked,retiradaEndereco:$("rtE").value.trim()});
   d.gaId=ga;try{localStorage.setItem("cl_dono",$("gaD").checked?"1":"0")}catch(e){}
+  d.retirada={ativo:$("rtA").checked,texto:$("rtT").value.trim().slice(0,70)};
   const cid=[],seen={};let bad="";
   $("frC").value.split("\n").map(l=>l.trim()).filter(Boolean).forEach((l,i)=>{const k=l.lastIndexOf("="),nm=k>0?l.slice(0,k).trim():"",vv=k>0?l.slice(k+1).trim():"";if(!nm||!/^\d+([.,]\d+)?$/.test(vv)){bad=bad||`linha ${i+1} ("${l.slice(0,30)}")`;return}const kk=norm(nm);if(seen[kk]!=null)cid[seen[kk]]={nome:nm,valor:num(vv)};else{seen[kk]=cid.length;cid.push({nome:nm,valor:num(vv)})}});
   if(bad)return toast("Frete: confira a "+bad+". Use o formato cidade=valor",1);if(cid.length>300)return toast("Frete: no máximo 300 cidades",1);
